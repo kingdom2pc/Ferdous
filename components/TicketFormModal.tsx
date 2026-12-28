@@ -3192,17 +3192,6 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
             <span className="text-gray-300 dark:text-slate-700">|</span>
 
             <div className="flex items-center gap-1.5 font-bold">
-              <span className="text-gray-400">الجهاز:</span>
-              <span className="text-gray-900 dark:text-white truncate max-w-[120px] sm:max-w-[180px]">
-                {formData.deviceBrand || formData.deviceModel
-                  ? `${formData.deviceBrand || ""} ${formData.deviceModel || ""}`.trim()
-                  : formData.deviceType || "جهاز"}
-              </span>
-            </div>
-
-            <span className="text-gray-300 dark:text-slate-700">|</span>
-
-            <div className="flex items-center gap-1.5 font-bold">
               <span className="text-gray-400">المتبقي:</span>
               <span
                 className={`font-mono ${
