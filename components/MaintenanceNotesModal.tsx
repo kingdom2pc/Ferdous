@@ -7,11 +7,11 @@ import {
   User,
   Clock,
   Smartphone,
-  Sparkles,
   Trash2,
   FileText,
   Calendar,
   CheckCircle2,
+  Wrench,
 } from "lucide-react";
 import { Ticket } from "../types";
 
@@ -21,16 +21,6 @@ interface MaintenanceNotesModalProps {
   onClose: () => void;
   onSave: (updatedTicket: Ticket) => void;
 }
-
-const QUICK_TAGS = [
-  "تم فحص الجهاز وتحديد العطل بنجاح",
-  "بانتظار وصول قطعة الغيار المطلوبة",
-  "تم استبدال القطعة واختبار عمل الجهاز",
-  "تم عمل صيانة وقائية وتنظيف شامل",
-  "تم عمل سوفت وير وفحص النظام بالكامل",
-  "تمت الصيانة بنجاح والجهاز جاهز للتسليم",
-  "تم إبلاغ العميل بتكلفة الصيانة",
-];
 
 export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
   ticket,
@@ -70,7 +60,7 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
     setIsSavedRecently(true);
     setTimeout(() => {
       onClose();
-    }, 250);
+    }, 220);
   };
 
   const handleAddTimestamp = () => {
@@ -87,14 +77,6 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
     }
   };
 
-  const handleAppendTag = (tagText: string) => {
-    if (activeTab === "technician") {
-      setTechnicianNotes((prev) => (prev ? `${prev}\n• ${tagText}` : `• ${tagText}`));
-    } else {
-      setInternalNotes((prev) => (prev ? `${prev}\n• ${tagText}` : `• ${tagText}`));
-    }
-  };
-
   const handleClearCurrent = () => {
     if (activeTab === "technician") {
       setTechnicianNotes("");
@@ -105,7 +87,7 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
 
   const hasTechNotes = Boolean(technicianNotes.trim());
   const hasIntNotes = Boolean(internalNotes.trim());
-  const hasAnyNotes = hasTechNotes || hasIntNotes;
+  const currentValue = activeTab === "technician" ? technicianNotes : internalNotes;
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
@@ -119,48 +101,45 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
   return (
     <AnimatePresence>
       <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm transition-all"
+        className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 bg-slate-950/60 backdrop-blur-md transition-all"
         dir="rtl"
+        onClick={onClose}
         onKeyDown={handleKeyDown}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 15 }}
+          initial={{ opacity: 0, scale: 0.97, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 15 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-amber-500/20 dark:border-amber-400/20 shadow-2xl rounded-2xl overflow-hidden flex flex-col max-h-[92vh]"
+          exit={{ opacity: 0, scale: 0.97, y: 12 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+          className="relative w-full max-w-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl rounded-3xl overflow-hidden flex flex-col max-h-[92vh]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="relative px-5 py-4 border-b border-gray-100 dark:border-slate-800 bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-transparent flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="relative p-2.5 rounded-xl bg-amber-500 text-white shadow-md shadow-amber-500/30 flex items-center justify-center">
-                <StickyNote className="w-5 h-5" />
-                {hasAnyNotes && (
-                  <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-600" />
-                  </span>
-                )}
+          <div className="px-6 py-5 border-b border-slate-200/80 dark:border-slate-800 flex items-start justify-between gap-4">
+            <div className="flex items-start gap-4 min-w-0">
+              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 dark:bg-amber-500/15 border border-amber-500/25 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <StickyNote className="w-6 h-6" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-base font-black text-gray-900 dark:text-white">
+              <div className="min-w-0">
+                <div className="flex items-center flex-wrap gap-x-3 gap-y-1">
+                  <h3 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
                     ملاحظات الصيانة والتشخيص
                   </h3>
-                  <span className="px-2 py-0.5 text-xs font-mono font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 rounded-md border border-amber-200 dark:border-amber-800/60">
+                  <span className="font-mono tabular-nums text-sm sm:text-base font-extrabold text-amber-600 dark:text-amber-400">
                     #{ticket.id}
                   </span>
                 </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 mt-1">
                   عرض وتعديل الملاحظات الفنية المباشرة للتذكرة
                 </p>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition-colors"
+              aria-label="إغلاق"
+              className="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
               title="إغلاق (Esc)"
             >
               <X className="w-5 h-5" />
@@ -168,56 +147,70 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
           </div>
 
           {/* Ticket Quick Info Bar */}
-          <div className="px-5 py-2.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-gray-100 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-3 flex-wrap">
-              <span className="flex items-center gap-1.5 font-bold text-gray-700 dark:text-gray-300">
-                <Smartphone className="w-3.5 h-3.5 text-blue-500" />
-                {ticket.deviceBrand} {ticket.deviceModel}
+          <div className="px-6 py-3.5 bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm sm:text-base">
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1.5">
+              <span className="inline-flex items-center gap-2 font-bold text-slate-800 dark:text-slate-100">
+                <Smartphone className="w-4 h-4 text-sky-600 dark:text-sky-400 shrink-0" />
+                <span>
+                  {ticket.deviceBrand} {ticket.deviceModel}
+                </span>
               </span>
-              <span className="text-gray-300 dark:text-slate-600">|</span>
-              <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-400">
-                <User className="w-3.5 h-3.5 text-emerald-500" />
-                {ticket.customerName}
+              <span className="text-slate-300 dark:text-slate-600 select-none">·</span>
+              <span className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
+                <User className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>{ticket.customerName}</span>
               </span>
               {ticket.technicianName && (
                 <>
-                  <span className="text-gray-300 dark:text-slate-600">|</span>
-                  <span className="flex items-center gap-1.5 font-medium text-gray-600 dark:text-gray-400">
-                    <User className="w-3.5 h-3.5 text-amber-500" />
-                    الفني: {ticket.technicianName}
+                  <span className="text-slate-300 dark:text-slate-600 select-none">·</span>
+                  <span className="inline-flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-300">
+                    <Wrench className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <span>الفني: {ticket.technicianName}</span>
                   </span>
                 </>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              {ticket.updatedAt && (
-                <span className="flex items-center gap-1 text-[11px] text-gray-400 dark:text-gray-500">
-                  <Clock className="w-3 h-3" />
-                  آخر تحديث: {new Date(ticket.updatedAt).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" })}
+            {ticket.updatedAt && (
+              <span className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 tabular-nums">
+                <Clock className="w-4 h-4 shrink-0" />
+                <span>
+                  آخر تحديث:{" "}
+                  {new Date(ticket.updatedAt).toLocaleTimeString("ar-SA", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
                 </span>
-              )}
-            </div>
+              </span>
+            )}
           </div>
 
-          {/* Navigation Tabs */}
-          <div className="px-5 pt-3 pb-1 border-b border-gray-100 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+          {/* Navigation Tabs & Quick Actions */}
+          <div className="px-6 pt-5 pb-1 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60 gap-1">
               <button
                 type="button"
                 onClick={() => setActiveTab("technician")}
-                className={`relative px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all flex items-center gap-2 cursor-pointer ${
                   activeTab === "technician"
-                    ? "bg-amber-500 text-white shadow-sm shadow-amber-500/30"
-                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
+                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200/90 dark:ring-slate-700"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 }`}
               >
-                <StickyNote className="w-3.5 h-3.5" />
+                <StickyNote
+                  className={`w-4 h-4 shrink-0 ${
+                    activeTab === "technician"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-slate-400 dark:text-slate-500"
+                  }`}
+                />
                 <span>تقرير وملاحظات الصيانة</span>
                 {hasTechNotes && (
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      activeTab === "technician" ? "bg-white" : "bg-amber-500"
+                  <CheckCircle2
+                    className={`w-4 h-4 shrink-0 ${
+                      activeTab === "technician"
+                        ? "text-amber-500"
+                        : "text-emerald-500/80"
                     }`}
                   />
                 )}
@@ -226,33 +219,41 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab("internal")}
-                className={`relative px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-sm sm:text-base font-bold transition-all flex items-center gap-2 cursor-pointer ${
                   activeTab === "internal"
-                    ? "bg-amber-500 text-white shadow-sm shadow-amber-500/30"
-                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800"
+                    ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm ring-1 ring-slate-200/90 dark:ring-slate-700"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
                 }`}
               >
-                <FileText className="w-3.5 h-3.5" />
+                <FileText
+                  className={`w-4 h-4 shrink-0 ${
+                    activeTab === "internal"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-slate-400 dark:text-slate-500"
+                  }`}
+                />
                 <span>ملاحظات إضافية / خاصة</span>
                 {hasIntNotes && (
-                  <span
-                    className={`w-2 h-2 rounded-full ${
-                      activeTab === "internal" ? "bg-white" : "bg-amber-500"
+                  <CheckCircle2
+                    className={`w-4 h-4 shrink-0 ${
+                      activeTab === "internal"
+                        ? "text-amber-500"
+                        : "text-emerald-500/80"
                     }`}
                   />
                 )}
               </button>
             </div>
 
-            {/* Quick Actions */}
-            <div className="flex items-center gap-1.5">
+            {/* Utility Controls */}
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleAddTimestamp}
-                className="px-2.5 py-1 text-xs font-semibold rounded-lg border border-gray-200 dark:border-slate-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1"
+                className="min-h-[44px] px-4 py-2 text-sm sm:text-base font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 hover:border-amber-400 dark:hover:border-amber-500/60 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 transition-colors flex items-center gap-2 cursor-pointer"
                 title="إدراج التاريخ والوقت الحالي"
               >
-                <Calendar className="w-3 h-3 text-amber-500" />
+                <Calendar className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                 <span>ختم الوقت</span>
               </button>
 
@@ -261,82 +262,65 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
                 <button
                   type="button"
                   onClick={handleClearCurrent}
-                  className="p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg transition-colors"
+                  className="min-h-[44px] px-3.5 py-2 text-sm sm:text-base font-semibold rounded-xl border border-transparent text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:border-rose-200/80 dark:hover:border-rose-900/50 transition-colors flex items-center gap-1.5 cursor-pointer"
                   title="مسح الحقل الحالي"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                  <span>مسح</span>
                 </button>
               )}
             </div>
           </div>
 
           {/* Body Content */}
-          <div className="p-5 overflow-y-auto space-y-4 flex-1">
-            {/* Quick Suggestion Chips */}
-            <div>
-              <div className="flex items-center gap-1 text-[11px] font-bold text-gray-500 dark:text-gray-400 mb-2">
-                <Sparkles className="w-3 h-3 text-amber-500" />
-                <span>عبارات سريعة للاقتراح والإدراج:</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {QUICK_TAGS.map((tag, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => handleAppendTag(tag)}
-                    className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-gray-100 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-amber-950/50 text-gray-700 dark:text-gray-300 hover:text-amber-800 dark:hover:text-amber-300 border border-gray-200/60 dark:border-slate-700/60 transition-all active:scale-95 text-right"
-                  >
-                    + {tag}
-                  </button>
-                ))}
-              </div>
-            </div>
+          <div className="px-6 py-5 overflow-y-auto flex-1 flex flex-col">
+            <label
+              htmlFor="maintenance-notes-editor"
+              className="block text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200 mb-2.5"
+            >
+              {activeTab === "technician"
+                ? "نص ملاحظات الصيانة وتقرير الفني:"
+                : "نص الملاحظات الإضافية / الخاصة بالتذكرة:"}
+            </label>
 
-            {/* Main Textarea */}
-            <div>
-              <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5">
-                {activeTab === "technician"
-                  ? "نص ملاحظات الصيانة وتقرير الفني:"
-                  : "نص الملاحظات الإضافية / الخاصة بالتذكرة:"}
-              </label>
+            <textarea
+              id="maintenance-notes-editor"
+              autoFocus
+              rows={9}
+              value={currentValue}
+              onChange={(e) =>
+                activeTab === "technician"
+                  ? setTechnicianNotes(e.target.value)
+                  : setInternalNotes(e.target.value)
+              }
+              placeholder={
+                activeTab === "technician"
+                  ? "اكتب هنا تفاصيل الفحص، حالة العطل، خطوات الإصلاح المتبعة، توصيات الفني، أو أية معلومات تخص صيانة الجهاز..."
+                  : "اكتب هنا أية ملاحظات إضافية خاصة بالمحل أو العميل..."
+              }
+              className="w-full px-4 py-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/60 focus:bg-white dark:focus:bg-slate-800 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-base sm:text-lg leading-relaxed outline-none focus:ring-4 focus:ring-amber-500/15 focus:border-amber-500 transition-all resize-y min-h-[220px] flex-1"
+            />
 
-              <div className="relative">
-                <textarea
-                  autoFocus
-                  rows={7}
-                  value={activeTab === "technician" ? technicianNotes : internalNotes}
-                  onChange={(e) =>
-                    activeTab === "technician"
-                      ? setTechnicianNotes(e.target.value)
-                      : setInternalNotes(e.target.value)
-                  }
-                  placeholder={
-                    activeTab === "technician"
-                      ? "اكتب هنا تفاصيل الفحص، حالة العطل، خطوات الإصلاح المتبعة، توصيات الفني، أو أية معلومات تخص صيانة الجهاز..."
-                      : "اكتب هنا أية ملاحظات إضافية خاصة بالمحل أو العميل..."
-                  }
-                  className="w-full px-3.5 py-3 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm leading-relaxed outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all resize-y min-h-[140px]"
-                />
-              </div>
-
-              <div className="flex items-center justify-between mt-1.5 text-[11px] text-gray-400">
-                <span>
-                  {activeTab === "technician" ? technicianNotes.length : internalNotes.length}{" "}
-                  حرف
-                </span>
-                <span className="hidden sm:inline">
-                  اضغط <kbd className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-slate-700 font-mono text-[10px]">Ctrl + Enter</kbd> للحفظ السريع
-                </span>
-              </div>
+            <div className="flex items-center justify-between mt-3 text-sm text-slate-500 dark:text-slate-400">
+              <span className="tabular-nums font-medium">
+                {currentValue.length} حرف
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1.5">
+                <span>اضغط</span>
+                <kbd className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Ctrl + Enter
+                </kbd>
+                <span>للحفظ السريع</span>
+              </span>
             </div>
           </div>
 
           {/* Footer */}
-          <div className="px-5 py-3.5 bg-gray-50 dark:bg-slate-850 border-t border-gray-100 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="px-6 py-4 bg-slate-50/80 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-bold text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white hover:bg-gray-200/60 dark:hover:bg-slate-800 rounded-xl transition-colors"
+              className="min-h-[46px] px-5 py-2.5 text-sm sm:text-base font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             >
               إلغاء
             </button>
@@ -344,20 +328,20 @@ export const MaintenanceNotesModal: React.FC<MaintenanceNotesModalProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className={`px-5 py-2.5 rounded-xl text-xs font-black transition-all flex items-center gap-2 shadow-md ${
+              className={`min-h-[46px] px-7 py-2.5 rounded-xl text-sm sm:text-base font-black transition-all flex items-center gap-2.5 cursor-pointer ${
                 isSavedRecently
-                  ? "bg-emerald-600 text-white shadow-emerald-600/30"
-                  : "bg-amber-500 hover:bg-amber-600 text-white shadow-amber-500/30 hover:scale-105 active:scale-95"
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white shadow-sm"
               }`}
             >
               {isSavedRecently ? (
                 <>
-                  <CheckCircle2 className="w-4 h-4" />
+                  <CheckCircle2 className="w-5 h-5" />
                   <span>تم الحفظ!</span>
                 </>
               ) : (
                 <>
-                  <Check className="w-4 h-4" />
+                  <Check className="w-5 h-5" />
                   <span>حفظ الملاحظات</span>
                 </>
               )}

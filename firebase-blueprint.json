@@ -125,6 +125,10 @@
         "wasCancelled": {
           "type": "boolean"
         },
+        "cancellationReason": {
+          "type": "string",
+          "maxLength": 500
+        },
         "notes": {
           "type": "string",
           "maxLength": 5000
@@ -262,6 +266,7 @@
         "spareParts": { "type": "array" },
         "technicians": { "type": "array" },
         "ticketStatuses": { "type": "array" },
+        "cancellationReasons": { "type": "array" },
         "printSettings": { "type": "object" },
         "whatsappTemplates": { "type": "object" },
         "taxSettings": { "type": "object" },

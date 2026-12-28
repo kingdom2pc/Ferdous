@@ -43,6 +43,8 @@ import {
 } from "lucide-react";
 import { Customer, Ticket, StoreSettings, UsedPart, TicketStatusDefinition } from "../types";
 import { ModernDropdown, StatusSelect, StatusPulsingBadge, openWhatsAppChat } from "./Tickets";
+import { CancellationReasonPicker } from "./CancellationReasonSelector";
+import { DEFAULT_CANCELLATION_REASONS, isCancellationStatus } from "../constants";
 
 interface TicketFormModalProps {
   isOpen: boolean;
@@ -3176,6 +3178,33 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
               </div>
             </div>
           )}
+
+          {/* CANCELLATION REASON SECTION (when status is CANCELLED, COMPANY_CANCELLED_RECEIVING, or DELIVERED + wasCancelled) */}
+          {(isCancellationStatus(formData.status) ||
+            (formData.status === "DELIVERED" && formData.wasCancelled === true)) && (
+            <CancellationReasonPicker
+              value={formData.cancellationReason || ""}
+              reasons={storeSettings.cancellationReasons || DEFAULT_CANCELLATION_REASONS}
+              onChange={(reason) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  cancellationReason: reason,
+                }))
+              }
+              onAddReason={(newReason) => {
+                if (!setStoreSettings) return;
+                setStoreSettings((prev) => {
+                  const existing = prev.cancellationReasons || DEFAULT_CANCELLATION_REASONS;
+                  if (existing.includes(newReason)) return prev;
+                  return {
+                    ...prev,
+                    cancellationReasons: [...existing, newReason],
+                  };
+                });
+              }}
+              title="سبب الإلغاء"
+            />
+          )}
         </div>
 
         {/* ================= MODAL FOOTER / ACTION BAR ================= */}
@@ -3190,6 +3219,15 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
             </div>
 
             <span className="text-gray-300 dark:text-slate-700">|</span>
+
+            <div className="hidden sm:flex items-center gap-1.5 font-bold">
+              <span className="text-gray-400">الجهاز:</span>
+              <span className="text-gray-900 dark:text-white truncate max-w-[140px]">
+                {formData.deviceBrand} {formData.deviceModel || "..."}
+              </span>
+            </div>
+
+            <span className="hidden sm:inline text-gray-300 dark:text-slate-700">|</span>
 
             <div className="flex items-center gap-1.5 font-bold">
               <span className="text-gray-400">المتبقي:</span>

@@ -64,6 +64,7 @@ export interface Ticket {
   deliveredAt?: string; // تاريخ التسليم الفعلي للعميل
   wasRepaired?: boolean;
   wasCancelled?: boolean;
+  cancellationReason?: string;
   notes?: string;
   technicianName?: string;
   customerApprovalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED'; 
@@ -223,6 +224,7 @@ export interface StoreSettings {
   commonIssues: string[];
   spareParts: string[];
   technicians: string[];
+  cancellationReasons?: string[];
   ticketStatuses: TicketStatusDefinition[]; 
   printSettings: PrintSettings;
   whatsappTemplates: WhatsAppTemplates;

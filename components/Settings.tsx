@@ -133,6 +133,7 @@ import {
   Lock,
   Unlock,
   EyeOff,
+  MessageSquareWarning,
 } from "lucide-react";
 import {
   saveSnapshot,
@@ -148,6 +149,7 @@ import {
 import {
   COLOR_PALETTES,
   DEFAULT_STORE_SETTINGS,
+  DEFAULT_CANCELLATION_REASONS,
   STATUS_COLOR_CLASSES,
   cleanStatusText,
   getStatusColorClassesByColor,
@@ -755,6 +757,11 @@ const Settings: React.FC<SettingsProps> = ({
         deviceCategories: (settings.deviceCategories || []).map((c) => c.trim()),
         commonIssues: (settings.commonIssues || []).map((i) => i.trim()),
         technicians: (settings.technicians || []).map((t) => t.trim()),
+        cancellationReasons: (
+          Array.isArray(settings.cancellationReasons)
+            ? settings.cancellationReasons
+            : DEFAULT_CANCELLATION_REASONS
+        ).map((r) => r.trim()),
         apiKeys: {
           geminiApiKey: '',
           enableGeminiAi: true,
@@ -781,6 +788,7 @@ const Settings: React.FC<SettingsProps> = ({
   const [newBrand, setNewBrand] = useState("");
   const [newIssue, setNewIssue] = useState("");
   const [newTechnician, setNewTechnician] = useState("");
+  const [newCancellationReason, setNewCancellationReason] = useState("");
 
   const [editingBrandIdx, setEditingBrandIdx] = useState<number | null>(null);
   const [editingBrandValue, setEditingBrandValue] = useState("");
@@ -799,6 +807,9 @@ const Settings: React.FC<SettingsProps> = ({
 
   const [editingTechnicianIdx, setEditingTechnicianIdx] = useState<number | null>(null);
   const [editingTechnicianValue, setEditingTechnicianValue] = useState("");
+
+  const [editingCancellationReasonIdx, setEditingCancellationReasonIdx] = useState<number | null>(null);
+  const [editingCancellationReasonValue, setEditingCancellationReasonValue] = useState("");
 
   // New Status State
   const [newStatus, setNewStatus] = useState<Partial<TicketStatusDefinition>>({
@@ -1317,6 +1328,48 @@ const Settings: React.FC<SettingsProps> = ({
     setFormData((prev) => ({
       ...prev,
       commonIssues: items.filter((p) => p !== item),
+    }));
+    setIsSaved(false);
+  };
+
+  const handleAddCancellationReason = () => {
+    const items = Array.isArray(formData.cancellationReasons)
+      ? formData.cancellationReasons
+      : DEFAULT_CANCELLATION_REASONS;
+    const trimmed = newCancellationReason.trim();
+    if (trimmed && !items.includes(trimmed)) {
+      setFormData((prev) => ({
+        ...prev,
+        cancellationReasons: [...items, trimmed],
+      }));
+      setNewCancellationReason("");
+      setIsSaved(false);
+    }
+  };
+
+  const handleUpdateCancellationReason = (idx: number, newVal: string) => {
+    const trimmed = newVal.trim();
+    if (!trimmed) return;
+    const items = [
+      ...(Array.isArray(formData.cancellationReasons)
+        ? formData.cancellationReasons
+        : DEFAULT_CANCELLATION_REASONS),
+    ];
+    items[idx] = trimmed;
+    setFormData((prev) => ({
+      ...prev,
+      cancellationReasons: items,
+    }));
+    setIsSaved(false);
+  };
+
+  const handleRemoveCancellationReason = (item: string) => {
+    const items = Array.isArray(formData.cancellationReasons)
+      ? formData.cancellationReasons
+      : DEFAULT_CANCELLATION_REASONS;
+    setFormData((prev) => ({
+      ...prev,
+      cancellationReasons: items.filter((r) => r !== item),
     }));
     setIsSaved(false);
   };
@@ -5704,6 +5757,123 @@ const Settings: React.FC<SettingsProps> = ({
                       )}
                     </span>
                   ))}
+                </div>
+              </div>
+            </div>
+            <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-700">
+              <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
+                <MessageSquareWarning size={20} className="text-rose-500" />
+                أسباب الإلغاء
+              </h3>
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newCancellationReason}
+                    onChange={(e) => setNewCancellationReason(e.target.value)}
+                    onKeyDown={(e) =>
+                      e.key === "Enter" && handleAddCancellationReason()
+                    }
+                    placeholder="إضافة سبب إلغاء جديد (مثلاً: ارتفاع تكلفة الإصلاح)"
+                    className="flex-1 px-3 py-2 border border-gray-200 dark:border-slate-600 rounded-lg text-sm focus:ring-2 focus:ring-rose-500 outline-none text-gray-900 bg-white dark:bg-slate-700 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCancellationReason}
+                    className="bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 hover:bg-rose-200 dark:hover:bg-rose-900/50 p-2 rounded-lg cursor-pointer"
+                    title="إضافة سبب إلغاء"
+                  >
+                    <Plus size={20} />
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(Array.isArray(formData.cancellationReasons)
+                    ? formData.cancellationReasons
+                    : DEFAULT_CANCELLATION_REASONS
+                  ).map((reason, idx) => (
+                    <span
+                      key={idx}
+                      className="group/tag flex items-center gap-1.5 bg-gray-100 dark:bg-slate-700 text-gray-700 dark:text-gray-300 px-2.5 py-1.5 rounded-md text-sm border border-gray-200 dark:border-slate-600 shadow-sm"
+                    >
+                      {editingCancellationReasonIdx === idx ? (
+                        <div className="flex items-center gap-1.5 animate-fade-in">
+                          <input
+                            type="text"
+                            value={editingCancellationReasonValue}
+                            onChange={(e) =>
+                              setEditingCancellationReasonValue(e.target.value)
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                handleUpdateCancellationReason(
+                                  idx,
+                                  editingCancellationReasonValue,
+                                );
+                                setEditingCancellationReasonIdx(null);
+                              } else if (e.key === "Escape") {
+                                setEditingCancellationReasonIdx(null);
+                              }
+                            }}
+                            className="px-1.5 py-0.5 max-w-[160px] bg-white dark:bg-slate-800 border border-rose-400 dark:border-rose-500 rounded text-xs text-gray-900 dark:text-white outline-none focus:ring-1 focus:ring-rose-500"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleUpdateCancellationReason(
+                                idx,
+                                editingCancellationReasonValue,
+                              );
+                              setEditingCancellationReasonIdx(null);
+                            }}
+                            className="text-green-600 hover:text-green-700 p-0.5 cursor-pointer"
+                            title="حفظ"
+                          >
+                            <Check size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingCancellationReasonIdx(null)}
+                            className="text-gray-400 hover:text-red-500 p-0.5 cursor-pointer"
+                            title="إلغاء"
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <span>{reason}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCancellationReasonIdx(idx);
+                              setEditingCancellationReasonValue(reason);
+                            }}
+                            className="opacity-0 group-hover/tag:opacity-100 text-gray-400 hover:text-rose-500 transition-opacity p-0.5 cursor-pointer"
+                            title="تعديل السبب"
+                          >
+                            <Edit2 size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCancellationReason(reason)}
+                            className="text-gray-400 hover:text-red-500 cursor-pointer"
+                            title="حذف السبب"
+                          >
+                            <X size={14} />
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  ))}
+                  {(Array.isArray(formData.cancellationReasons)
+                    ? formData.cancellationReasons
+                    : DEFAULT_CANCELLATION_REASONS
+                  ).length === 0 && (
+                    <div className="text-center w-full py-4 text-gray-400 text-xs italic border-2 border-dashed border-gray-100 dark:border-slate-700 rounded-xl">
+                      لا توجد أسباب إلغاء مضافة
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

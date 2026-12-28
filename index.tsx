@@ -116,7 +116,7 @@ if ('serviceWorker' in navigator) {
   } else {
     // In production standalone PWA, register with auto-update listener
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/service-worker.js')
+      navigator.serviceWorker.register('./service-worker.js')
         .then((reg) => {
           reg.update().catch(() => {});
           

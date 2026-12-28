@@ -16,6 +16,8 @@ import {
   getStatusColorClassesByColor,
   DEFAULT_TICKET_STATUSES,
   DEFAULT_STORE_SETTINGS,
+  DEFAULT_CANCELLATION_REASONS,
+  isCancellationStatus,
   resolveLogoUrl,
 } from "../constants";
 import {
@@ -83,6 +85,7 @@ import {
   Link2,
   Copy,
   Keyboard,
+  MessageSquareWarning,
 } from "lucide-react";
 
 import { getCachedToken } from "../lib/googleDriveBackup";
@@ -90,6 +93,11 @@ import { syncCustomerToGoogleContacts, isGoogleAutoSyncEnabled } from "../lib/go
 import { TicketDetailsModal } from "./TicketDetailsModal";
 import { TicketFormModal } from "./TicketFormModal";
 import { MaintenanceNotesModal } from "./MaintenanceNotesModal";
+import {
+  CancellationReasonDropdown,
+  CancellationReasonPicker,
+  ManageCancellationReasonsModal,
+} from "./CancellationReasonSelector";
 import QRCode from "qrcode";
 
 // --- FAST LOCAL QR CODE GENERATOR (0MS DELAY - NO EXTERNAL API) ---
@@ -965,7 +973,9 @@ const FilterSelect: React.FC<FilterSelectProps> = ({
   } else if (viewType === "delivered_unpaid") {
     availableStatuses = (statusOptions || []).filter((s) => s.key === "DELIVERED_UNPAID" || (s.type as any) === "DELIVERED_UNPAID");
   } else if (viewType === "cancelled") {
-    availableStatuses = (statusOptions || []).filter((s) => s.type === "CANCELLED");
+    availableStatuses = (statusOptions || []).filter(
+      (s) => s.type === "CANCELLED" || s.key === "COMPANY_CANCELLED_RECEIVING",
+    );
   }
   const currentStatusObj = (statusOptions || []).find((s) => s.key === currentFilter);
   const currentLabel =
@@ -1204,6 +1214,7 @@ const Tickets: React.FC<TicketsProps> = ({
   );
   const [deliveryPaymentInput, setDeliveryPaymentInput] = useState<number>(0);
   const [deliveryOutcome, setDeliveryOutcome] = useState<"REPAIRED" | "CANCELLED">("REPAIRED");
+  const [deliveryCancellationReason, setDeliveryCancellationReason] = useState<string>("");
   const [restoreConfirmId, setRestoreConfirmId] = useState<string | null>(null);
   const [costSummaryTicket, setCostSummaryTicket] = useState<Ticket | null>(null);
   const [approvalConfirmTicket, setApprovalConfirmTicket] = useState<Ticket | null>(null);
@@ -1216,6 +1227,7 @@ const Tickets: React.FC<TicketsProps> = ({
   const [isCompletedModalOpen, setIsCompletedModalOpen] = useState(false);
   const [cancelledConfirmTicket, setCancelledConfirmTicket] = useState<Ticket | null>(null);
   const [isCancelledModalOpen, setIsCancelledModalOpen] = useState(false);
+  const [isManageReasonsModalOpen, setIsManageReasonsModalOpen] = useState(false);
   const [deliveredUnpaidConfirmTicket, setDeliveredUnpaidConfirmTicket] = useState<Ticket | null>(null);
   const [isDeliveredUnpaidModalOpen, setIsDeliveredUnpaidModalOpen] = useState(false);
   const [newTicketCreated, setNewTicketCreated] = useState<Ticket | null>(null);
@@ -1223,6 +1235,83 @@ const Tickets: React.FC<TicketsProps> = ({
   const [viewingTicket, setViewingTicket] = useState<Ticket | null>(null);
   const [notesModalTicket, setNotesModalTicket] = useState<Ticket | null>(null);
   const [receiptPreviewHtml, setReceiptPreviewHtml] = useState<string | null>(null);
+
+  const cancellationReasons = useMemo(
+    () =>
+      Array.isArray(storeSettings?.cancellationReasons)
+        ? storeSettings.cancellationReasons
+        : DEFAULT_CANCELLATION_REASONS,
+    [storeSettings?.cancellationReasons],
+  );
+
+  const cancellationReasonUsageCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    const source = allTickets || tickets;
+    source.forEach((t) => {
+      const r = t.cancellationReason?.trim();
+      if (r && (isCancellationStatus(t.status) || t.wasCancelled)) {
+        counts[r] = (counts[r] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [allTickets, tickets]);
+
+  const handleAddCancellationReason = useCallback(
+    (newReason: string) => {
+      const trimmed = newReason.trim();
+      if (!trimmed) return;
+      setStoreSettings((prev) => {
+        const existing = Array.isArray(prev.cancellationReasons)
+          ? prev.cancellationReasons
+          : DEFAULT_CANCELLATION_REASONS;
+        if (existing.includes(trimmed)) return prev;
+        return {
+          ...prev,
+          cancellationReasons: [...existing, trimmed],
+        };
+      });
+      showToast(`تمت إضافة سبب الإلغاء "${trimmed}" إلى القائمة`, "success");
+    },
+    [setStoreSettings],
+  );
+
+  const handleDeleteCancellationReason = useCallback(
+    (reasonToDelete: string) => {
+      setStoreSettings((prev) => {
+        const existing = Array.isArray(prev.cancellationReasons)
+          ? prev.cancellationReasons
+          : DEFAULT_CANCELLATION_REASONS;
+        return {
+          ...prev,
+          cancellationReasons: existing.filter((r) => r !== reasonToDelete),
+        };
+      });
+    },
+    [setStoreSettings],
+  );
+
+  const handleCancellationReasonChange = useCallback(
+    (ticketId: string, newReason: string) => {
+      const trimmed = newReason.trim();
+      setTickets((prev) =>
+        prev.map((t) =>
+          t.id === ticketId
+            ? {
+                ...t,
+                cancellationReason: trimmed,
+                updatedAt: new Date().toISOString(),
+              }
+            : t,
+        ),
+      );
+      if (trimmed) {
+        showToast("تم حفظ سبب الإلغاء بنجاح", "success");
+      } else {
+        showToast("تم مسح سبب الإلغاء", "info");
+      }
+    },
+    [setTickets],
+  );
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -1318,7 +1407,8 @@ const Tickets: React.FC<TicketsProps> = ({
           t.customerName.toLowerCase().includes(cleanSearch) ||
           t.customerPhone.includes(cleanSearch) ||
           t.deviceModel.toLowerCase().includes(cleanSearch) ||
-          t.id.includes(cleanSearch);
+          t.id.includes(cleanSearch) ||
+          (t.cancellationReason || "").toLowerCase().includes(cleanSearch);
         if (matchesFilter && matchesSearch) {
           if (seen.has(t.id)) return false;
           seen.add(t.id);
@@ -1509,7 +1599,8 @@ const Tickets: React.FC<TicketsProps> = ({
       .replace(/{storeName}/g, storeSettings?.name || "")
       .replace(/{storeAddress}/g, storeSettings?.address || "")
       .replace(/{date}/g, ticketDate)
-      .replace(/{approvalLink}/g, approvalLink);
+      .replace(/{approvalLink}/g, approvalLink)
+      .replace(/{cancellationReason}/g, ticket.cancellationReason?.trim() || "غير محدد");
 
     return formatted;
   };
@@ -1877,6 +1968,7 @@ const Tickets: React.FC<TicketsProps> = ({
           notes: "",
           partsUsed: [],
           status: "PENDING",
+          cancellationReason: "",
           costEstimate: 0,
           paidAmount: 0,
           discount: 0,
@@ -1980,6 +2072,7 @@ const Tickets: React.FC<TicketsProps> = ({
           ticket.paidAmount,
         );
         setDeliveryPaymentInput(remaining > 0 ? remaining : 0);
+        setDeliveryCancellationReason(ticket.cancellationReason || "");
         if (ticket.status === "CANCELLED" || ticket.wasCancelled) {
           setDeliveryOutcome("CANCELLED");
         } else {
@@ -2151,6 +2244,7 @@ const Tickets: React.FC<TicketsProps> = ({
   const confirmCancelledRequest = (sendWhatsApp: boolean) => {
     if (cancelledConfirmTicket) {
       const ticketId = cancelledConfirmTicket.id;
+      const cleanedReason = (cancelledConfirmTicket.cancellationReason || "").trim();
       
       setTickets((prev) => {
         const index = prev.findIndex((t) => t.id === ticketId);
@@ -2159,14 +2253,16 @@ const Tickets: React.FC<TicketsProps> = ({
             t.id === ticketId
               ? { 
                   ...t, 
+                  ...cancelledConfirmTicket,
                   status: "CANCELLED", 
                   wasCancelled: true,
+                  cancellationReason: cleanedReason,
                   updatedAt: new Date().toISOString() 
                 }
               : t
           );
         } else {
-          return [cancelledConfirmTicket, ...prev];
+          return [{ ...cancelledConfirmTicket, status: "CANCELLED", wasCancelled: true, cancellationReason: cleanedReason }, ...prev];
         }
       });
 
@@ -2174,7 +2270,10 @@ const Tickets: React.FC<TicketsProps> = ({
         let template = storeSettings.whatsappTemplates?.statusCancelledMessage || 
           `العوض على الله عميلنا العزيز {customerName} 🙏\n\nنود إبلاغك بأنه تم إلغاء الصيانة لجهازك ({deviceBrand} {deviceModel}) وهو جاهز للاستلام الآن.\nرقم التذكرة: #{ticketId}`;
         
-        let message = formatWhatsAppMessage(template, { ...cancelledConfirmTicket, status: "CANCELLED" });
+        let message = formatWhatsAppMessage(template, { ...cancelledConfirmTicket, status: "CANCELLED", cancellationReason: cleanedReason });
+        if (cleanedReason && !template.includes("{cancellationReason}")) {
+          message += `\n📌 *سبب الإلغاء:* ${cleanedReason}`;
+        }
         const phone = formatPhoneForWhatsApp(cancelledConfirmTicket.customerPhone);
         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
       }
@@ -2262,6 +2361,7 @@ const Tickets: React.FC<TicketsProps> = ({
   const confirmCompanyCancelledRequest = (sendWhatsApp: boolean) => {
     if (companyCancelledConfirmTicket) {
       const ticketId = companyCancelledConfirmTicket.id;
+      const cleanedReason = (companyCancelledConfirmTicket.cancellationReason || "").trim();
       
       setTickets((prev) => {
         const index = prev.findIndex((t) => t.id === ticketId);
@@ -2272,12 +2372,13 @@ const Tickets: React.FC<TicketsProps> = ({
                   ...t, 
                   ...companyCancelledConfirmTicket,
                   status: "COMPANY_CANCELLED_RECEIVING", 
+                  cancellationReason: cleanedReason,
                   updatedAt: new Date().toISOString() 
                 }
               : t
           );
         } else {
-          return [companyCancelledConfirmTicket, ...prev];
+          return [{ ...companyCancelledConfirmTicket, status: "COMPANY_CANCELLED_RECEIVING", cancellationReason: cleanedReason }, ...prev];
         }
       });
 
@@ -2286,7 +2387,10 @@ const Tickets: React.FC<TicketsProps> = ({
           DEFAULT_STORE_SETTINGS.whatsappTemplates?.companyCancelledReceivingMessage ||
           `*⚠️ إشعار إلغاء الإصلاح من الشركة وجاري الاستلام | {storeName}*\n\nأهلاً بك عميلنا العزيز {customerName} 👋\nنود إحاطتكم علماً بأنه تم إلغاء الإصلاح من الشركة لجهازكم *{deviceBrand} {deviceModel}* (تذكرة رقم *#{ticketId}*).\nحالة الجهاز الحالية: تم إلغاء الإصلاح من الشركة وجاري الاستلام.\nالمشكلة: {issueDescription}.\nجهازكم الآن في مرحلة الإعادة والاستلام للمركز وسنوافيكم فور وصوله.`;
         
-        let message = formatWhatsAppMessage(template, companyCancelledConfirmTicket);
+        let message = formatWhatsAppMessage(template, { ...companyCancelledConfirmTicket, cancellationReason: cleanedReason });
+        if (cleanedReason && !template.includes("{cancellationReason}")) {
+          message += `\n📌 *سبب الإلغاء:* ${cleanedReason}`;
+        }
         const phone = formatPhoneForWhatsApp(companyCancelledConfirmTicket.customerPhone);
         window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
       }
@@ -2308,6 +2412,10 @@ const Tickets: React.FC<TicketsProps> = ({
               status: "DELIVERED",
               wasRepaired: deliveryOutcome === "REPAIRED",
               wasCancelled: deliveryOutcome === "CANCELLED",
+              cancellationReason:
+                deliveryOutcome === "CANCELLED"
+                  ? deliveryCancellationReason.trim()
+                  : t.cancellationReason,
               updatedAt: new Date().toISOString(),
               deliveredAt: new Date().toISOString(),
             };
@@ -2317,6 +2425,7 @@ const Tickets: React.FC<TicketsProps> = ({
       );
       setDeliveryConfirmId(null);
       setDeliveryPaymentInput(0);
+      setDeliveryCancellationReason("");
     }
   };
 
@@ -2488,8 +2597,9 @@ const Tickets: React.FC<TicketsProps> = ({
         ...dataToUse,
         customerName: trimmedCustomerName,
         additionalPhones: cleanedAdditionalPhones,
-        wasRepaired: dataToUse.status === "COMPLETED" ? true : (dataToUse.status === "DELIVERED" || dataToUse.status === "DELIVERED_UNPAID") ? (editingTicket.wasRepaired || editingTicket.status === "COMPLETED") : false,
-        wasCancelled: dataToUse.status === "CANCELLED" ? true : (dataToUse.status === "DELIVERED" || dataToUse.status === "DELIVERED_UNPAID") ? (editingTicket.wasCancelled || editingTicket.status === "CANCELLED") : false,
+        wasRepaired: dataToUse.status === "COMPLETED" ? true : (dataToUse.status === "DELIVERED" || dataToUse.status === "DELIVERED_UNPAID") ? (dataToUse.wasRepaired ?? (editingTicket.wasRepaired || editingTicket.status === "COMPLETED")) : false,
+        wasCancelled: dataToUse.status === "CANCELLED" ? true : (dataToUse.status === "DELIVERED" || dataToUse.status === "DELIVERED_UNPAID") ? (dataToUse.wasCancelled ?? (editingTicket.wasCancelled || editingTicket.status === "CANCELLED")) : false,
+        cancellationReason: (dataToUse.cancellationReason ?? editingTicket.cancellationReason ?? "").trim(),
         customerId: finalCustomerId || editingTicket.customerId,
         updatedAt: new Date().toISOString(),
       } as Ticket;
@@ -5698,6 +5808,22 @@ const Tickets: React.FC<TicketsProps> = ({
               <span className="hidden sm:inline">طباعة السجل</span>
             </button>
 
+            {/* Manage Cancellation Reasons Button (in Cancelled Tickets Page) */}
+            {viewType === "cancelled" && (
+              <button
+                type="button"
+                onClick={() => setIsManageReasonsModalOpen(true)}
+                className="flex items-center justify-center gap-1.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all text-xs sm:text-sm font-bold shadow-xs shrink-0 cursor-pointer"
+                title="إضافة وإدارة أسباب الإلغاء"
+              >
+                <MessageSquareWarning size={16} className="text-rose-600 dark:text-rose-400" />
+                <span>أسباب الإلغاء</span>
+                <span className="font-mono tabular-nums text-xs opacity-75">
+                  ({cancellationReasons.length})
+                </span>
+              </button>
+            )}
+
             {/* New Ticket Button */}
             {viewType === "active" && (
               <button
@@ -5814,6 +5940,11 @@ const Tickets: React.FC<TicketsProps> = ({
                   <th className="px-2.5 sm:px-3 py-3 font-bold text-center whitespace-nowrap min-w-[130px]">
                     {viewType === "delivered" ? "حالة التسليم والنتيجة" : "الحالة"}
                   </th>
+                  {viewType === "cancelled" && (
+                    <th className="px-2.5 sm:px-3 py-3 font-bold text-center whitespace-nowrap min-w-[190px]">
+                      سبب الإلغاء
+                    </th>
+                  )}
                   <th className="px-2.5 sm:px-3 py-3 font-bold text-center whitespace-nowrap min-w-[95px]">
                     المالية
                   </th>
@@ -5998,8 +6129,34 @@ const Tickets: React.FC<TicketsProps> = ({
                                <span>مرفوض</span>
                              </div>
                            )}
+                           {viewType !== "cancelled" &&
+                             (isCancellationStatus(ticket.status) || ticket.wasCancelled) && (
+                               <CancellationReasonDropdown
+                                 value={ticket.cancellationReason || ""}
+                                 reasons={cancellationReasons}
+                                 onChange={(newReason) =>
+                                   handleCancellationReasonChange(ticket.id, newReason)
+                                 }
+                                 onAddReason={handleAddCancellationReason}
+                                 onDeleteReason={handleDeleteCancellationReason}
+                                 compact={true}
+                               />
+                             )}
                         </div>
                       </td>
+                      {viewType === "cancelled" && (
+                        <td className="px-2.5 sm:px-3 py-2.5 sm:py-3 whitespace-nowrap">
+                          <CancellationReasonDropdown
+                            value={ticket.cancellationReason || ""}
+                            reasons={cancellationReasons}
+                            onChange={(newReason) =>
+                              handleCancellationReasonChange(ticket.id, newReason)
+                            }
+                            onAddReason={handleAddCancellationReason}
+                            onDeleteReason={handleDeleteCancellationReason}
+                          />
+                        </td>
+                      )}
                       <td
                         className="px-2.5 sm:px-3 py-2.5 sm:py-3 cursor-pointer whitespace-nowrap"
                         onClick={() => openFinancialModal(ticket)}
@@ -6365,6 +6522,24 @@ const Tickets: React.FC<TicketsProps> = ({
                         }
                       />
                     </div>
+
+                    {(viewType === "cancelled" ||
+                      isCancellationStatus(ticket.status) ||
+                      ticket.wasCancelled) && (
+                      <div className="mb-2.5">
+                        <CancellationReasonDropdown
+                          value={ticket.cancellationReason || ""}
+                          reasons={cancellationReasons}
+                          onChange={(newReason) =>
+                            handleCancellationReasonChange(ticket.id, newReason)
+                          }
+                          onAddReason={handleAddCancellationReason}
+                          onDeleteReason={handleDeleteCancellationReason}
+                          compact={true}
+                          fullWidth={true}
+                        />
+                      </div>
+                    )}
 
                     <div className="flex flex-col items-center gap-1 text-[11px] text-gray-400 bg-white/60 dark:bg-slate-800/60 py-2 px-1 rounded-lg border border-gray-100 dark:border-slate-700">
                       <div className="flex flex-col items-center w-full">
@@ -7153,6 +7328,17 @@ const Tickets: React.FC<TicketsProps> = ({
                   </span>
                 </button>
               </div>
+              {deliveryOutcome === "CANCELLED" && (
+                <div className="mt-3">
+                  <CancellationReasonPicker
+                    value={deliveryCancellationReason}
+                    reasons={cancellationReasons}
+                    onChange={setDeliveryCancellationReason}
+                    onAddReason={handleAddCancellationReason}
+                    compact={true}
+                  />
+                </div>
+              )}
             </div>
 
             <div className="bg-gray-50 dark:bg-slate-900/50 rounded-2xl p-4 mb-6 border border-gray-100 dark:border-slate-700">
@@ -7371,21 +7557,21 @@ const Tickets: React.FC<TicketsProps> = ({
 
       {/* WHATSAPP COMPANY CANCELLED MODAL */}
       {isCompanyCancelledModalOpen && companyCancelledConfirmTicket && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in">
-          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-md shadow-2xl border border-white/20 dark:border-slate-700 overflow-hidden transform transition-all duration-300 scale-100 opacity-100 animate-scale-up">
-            <div className="bg-gradient-to-br from-rose-600 via-red-600 to-red-700 p-8 text-center relative overflow-hidden">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-lg shadow-2xl border border-white/20 dark:border-slate-700 overflow-y-auto modal-max-h my-auto transform transition-all duration-300 scale-100 opacity-100 animate-scale-up">
+            <div className="bg-gradient-to-br from-rose-600 via-red-600 to-red-700 p-6 sm:p-7 text-center relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full opacity-15 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white to-transparent scale-150 -z-10"></div>
                 <div className="relative z-10 flex flex-col items-center">
-                    <div className="mb-4 p-4 bg-white/20 backdrop-blur-md rounded-full shadow-lg border border-white/30 transform transition-transform hover:rotate-6">
-                        <RotateCcw size={48} className="text-white drop-shadow-lg" />
+                    <div className="mb-3 p-3.5 bg-white/20 backdrop-blur-md rounded-full shadow-lg border border-white/30 transform transition-transform hover:rotate-6">
+                        <RotateCcw size={40} className="text-white drop-shadow-lg" />
                     </div>
-                    <h3 className="text-2xl font-black text-white mb-2 drop-shadow-sm font-sans">إلغاء الإصلاح من الشركة وجاري الاستلام ⚠️</h3>
-                    <p className="text-white/90 text-xs font-semibold">إشعار العميل بنقل الجهاز واستلامه من الشركة لمركز الصيانة</p>
+                    <h3 className="text-xl sm:text-2xl font-black text-white mb-1.5 drop-shadow-sm font-sans">إلغاء الإصلاح من الشركة وجاري الاستلام ⚠️</h3>
+                    <p className="text-white/90 text-xs sm:text-sm font-semibold">إشعار العميل بنقل الجهاز واستلامه من الشركة لمركز الصيانة</p>
                 </div>
             </div>
 
-            <div className="p-8 space-y-6">
-                <div className="bg-gray-50 dark:bg-slate-900/50 rounded-2xl p-5 border border-gray-100 dark:border-slate-700 space-y-3">
+            <div className="p-6 sm:p-7 space-y-5">
+                <div className="bg-gray-50 dark:bg-slate-900/50 rounded-2xl p-4 sm:p-5 border border-gray-100 dark:border-slate-700 space-y-2.5">
                     <div className="flex justify-between items-center text-sm">
                         <span className="text-gray-500 dark:text-gray-400">العميل:</span>
                         <span className="font-bold text-gray-800 dark:text-white">{companyCancelledConfirmTicket.customerName}</span>
@@ -7406,6 +7592,19 @@ const Tickets: React.FC<TicketsProps> = ({
                         </span>
                     </div>
                 </div>
+
+                <CancellationReasonPicker
+                  value={companyCancelledConfirmTicket.cancellationReason || ""}
+                  reasons={cancellationReasons}
+                  onChange={(reason) =>
+                    setCompanyCancelledConfirmTicket((prev) =>
+                      prev ? { ...prev, cancellationReason: reason } : prev,
+                    )
+                  }
+                  onAddReason={handleAddCancellationReason}
+                  title="سبب الإلغاء من الشركة"
+                  compact={true}
+                />
 
                 <div className="grid grid-cols-1 gap-3">
                     <button
@@ -7501,7 +7700,7 @@ const Tickets: React.FC<TicketsProps> = ({
       {/* WHATSAPP CANCELLED MODAL */}
       {isCancelledModalOpen && cancelledConfirmTicket && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-fade-in overflow-y-auto">
-          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-md shadow-2xl border border-white/20 dark:border-slate-700 overflow-y-auto modal-max-h my-auto transform transition-all duration-300 scale-100 opacity-100 animate-scale-up">
+          <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] w-full max-w-lg shadow-2xl border border-white/20 dark:border-slate-700 overflow-y-auto modal-max-h my-auto transform transition-all duration-300 scale-100 opacity-100 animate-scale-up">
             <div className="bg-gradient-to-br from-rose-500 to-red-600 p-6 sm:p-7 text-center relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-full opacity-15 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white to-transparent scale-150 -z-10"></div>
                 <div className="relative z-10 flex flex-col items-center">
@@ -7509,7 +7708,7 @@ const Tickets: React.FC<TicketsProps> = ({
                         <AlertCircle size={40} className="text-white drop-shadow-lg" />
                     </div>
                     <h3 className="text-2xl font-black text-white mb-1.5 drop-shadow-sm font-sans">إلغاء التذكرة / الجهاز ملغي ❌</h3>
-                    <p className="text-white/85 text-sm font-medium">سيتم تصنيف هذا الجهاز كملغي. هل ترغب في إرسال إشعار إلغاء الصيانة للعميل؟</p>
+                    <p className="text-white/85 text-sm font-medium">سيتم تصنيف هذا الجهاز كملغي. يمكنك تحديد سبب الإلغاء وإرسال إشعار للعميل.</p>
                 </div>
             </div>
 
@@ -7528,6 +7727,19 @@ const Tickets: React.FC<TicketsProps> = ({
                         <span className="font-mono font-bold text-gray-800 dark:text-white">#{cancelledConfirmTicket.id}</span>
                     </div>
                 </div>
+
+                <CancellationReasonPicker
+                  value={cancelledConfirmTicket.cancellationReason || ""}
+                  reasons={cancellationReasons}
+                  onChange={(reason) =>
+                    setCancelledConfirmTicket((prev) =>
+                      prev ? { ...prev, cancellationReason: reason } : prev,
+                    )
+                  }
+                  onAddReason={handleAddCancellationReason}
+                  title="سبب الإلغاء"
+                  compact={true}
+                />
 
                 <div className="grid grid-cols-1 gap-3">
                     <button
@@ -7958,6 +8170,16 @@ const Tickets: React.FC<TicketsProps> = ({
           setNotesModalTicket(null);
           showToast("تم حفظ وتحديث ملاحظات الصيانة بنجاح 📝", "success");
         }}
+      />
+
+      {/* Manage Cancellation Reasons Modal */}
+      <ManageCancellationReasonsModal
+        isOpen={isManageReasonsModalOpen}
+        onClose={() => setIsManageReasonsModalOpen(false)}
+        reasons={cancellationReasons}
+        onAddReason={handleAddCancellationReason}
+        onDeleteReason={handleDeleteCancellationReason}
+        usageCounts={cancellationReasonUsageCounts}
       />
       {/* In-App Receipt Preview Fallback (when browser popup/window.open is blocked) */}
       {receiptPreviewHtml && (

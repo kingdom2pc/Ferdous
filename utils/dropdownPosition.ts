@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState, useCallback } from "react";
+import React, { useEffect, useLayoutEffect, useState, useCallback, useRef } from "react";
 
 export interface DropdownPositionStyle {
   top?: number;
@@ -150,6 +150,8 @@ export function useSmartDropdown({
   options,
 }: UseSmartDropdownParams) {
   const [position, setPosition] = useState<DropdownPositionStyle | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   const preferredWidth = options?.preferredWidth;
   const minWidth = options?.minWidth;
@@ -180,25 +182,37 @@ export function useSmartDropdown({
       rect.left > vvLeft + vw + 4;
 
     if (isCompletelyOffscreen) {
-      onClose();
+      onCloseRef.current();
       return;
     }
 
-    setPosition(
-      computeDropdownPosition(rect, {
-        preferredWidth,
-        minWidth,
-        maxWidth,
-        preferredMaxHeight,
-        gap,
-        margin,
-        align,
-        matchTriggerWidth,
-      })
-    );
+    const nextPos = computeDropdownPosition(rect, {
+      preferredWidth,
+      minWidth,
+      maxWidth,
+      preferredMaxHeight,
+      gap,
+      margin,
+      align,
+      matchTriggerWidth,
+    });
+
+    setPosition((prev) => {
+      if (
+        prev &&
+        prev.top === nextPos.top &&
+        prev.bottom === nextPos.bottom &&
+        prev.left === nextPos.left &&
+        prev.width === nextPos.width &&
+        prev.maxHeight === nextPos.maxHeight &&
+        prev.openUpwards === nextPos.openUpwards
+      ) {
+        return prev;
+      }
+      return nextPos;
+    });
   }, [
     triggerRef,
-    onClose,
     preferredWidth,
     minWidth,
     maxWidth,
@@ -211,7 +225,7 @@ export function useSmartDropdown({
 
   useLayoutEffect(() => {
     if (!isOpen) {
-      setPosition(null);
+      setPosition((prev) => (prev === null ? prev : null));
       return;
     }
     updatePosition();
@@ -234,7 +248,7 @@ export function useSmartDropdown({
       if (!target) return;
       if (triggerRef.current?.contains(target)) return;
       if (dropdownRef.current?.contains(target)) return;
-      onClose();
+      onCloseRef.current();
     };
 
     const handleScroll = (event: Event) => {
@@ -248,7 +262,7 @@ export function useSmartDropdown({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
 
@@ -280,7 +294,7 @@ export function useSmartDropdown({
         vv.removeEventListener("scroll", scheduleReposition);
       }
     };
-  }, [isOpen, onClose, triggerRef, dropdownRef, updatePosition]);
+  }, [isOpen, triggerRef, dropdownRef, updatePosition]);
 
   return { position, updatePosition };
 }

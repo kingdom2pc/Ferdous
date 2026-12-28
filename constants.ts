@@ -45,6 +45,29 @@ export const cleanStatusText = (text?: string): string => {
     .trim();
 };
 
+export const DEFAULT_CANCELLATION_REASONS: string[] = [
+  'ارتفاع تكلفة الإصلاح',
+  'عدم توفر قطعة الغيار',
+  'تلف اللوحة الأم / غير قابل للإصلاح',
+  'رفض العميل للإصلاح',
+  'تم إلغاء الإصلاح من الشركة',
+  'تأخر مدة الإصلاح',
+  'العميل طلب استرجاع الجهاز بدون إصلاح',
+];
+
+export const isCancellationStatus = (status?: string): boolean => {
+  if (!status) return false;
+  const cleaned = cleanStatusText(status);
+  return (
+    status === 'CANCELLED' ||
+    status === 'COMPANY_CANCELLED_RECEIVING' ||
+    cleaned === 'ملغي' ||
+    cleaned === 'ملغية' ||
+    cleaned === 'تم الغاء الاصلاح من الشركة وجاري الاستلام' ||
+    cleaned === 'تم إلغاء الإصلاح من الشركة وجاري الاستلام'
+  );
+};
+
 export const getStatusColorClassesByColor = (colorName: string = "blue") => {
   const c = (colorName || "blue").toLowerCase().trim();
   switch (c) {
@@ -147,14 +170,22 @@ export const DEFAULT_USERS: User[] = [
   { id: '2', name: 'فني صيانة', username: 'tech', password: '123', role: 'TECHNICIAN', isActive: true }
 ];
 
-export const APP_LOGO_URL = '/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png';
+export const APP_LOGO_URL = './assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png';
 
 export const resolveLogoUrl = (logo?: string | null): string => {
-  const src = logo || APP_LOGO_URL;
-  if (typeof window !== 'undefined' && src.startsWith('/')) {
-    return `${window.location.origin}${src}`;
+  const raw = (logo || APP_LOGO_URL).trim();
+  if (!raw || /^(https?:|data:|blob:)/i.test(raw)) {
+    return raw || APP_LOGO_URL;
   }
-  return src;
+  const relativePath = raw.startsWith('/') ? `.${raw}` : raw;
+  if (typeof window !== 'undefined') {
+    try {
+      return new URL(relativePath, window.location.href).href;
+    } catch {
+      return relativePath;
+    }
+  }
+  return relativePath;
 };
 
 export const DEFAULT_STORE_SETTINGS: StoreSettings = {
@@ -175,6 +206,7 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   commonIssues: ['شاشة مكسورة', 'بطارية ضعيفة', 'لا يشحن', 'لا يعمل نهائياً', 'يسخن بسرعة', 'بطء في النظام', 'مشكلة في الصوت', 'تعرض لسوائل'],
   spareParts: ['شاشة', 'بطارية', 'مدخل شحن', 'كاميرا خلفية', 'كاميرا أمامية', 'سماعة', 'مايك', 'زر باور', 'زر صوت', 'ذاكرة', 'هارد ديسك', 'لوحة أم', 'لوحة مفاتيح', 'معجون حراري'],
   technicians: [],
+  cancellationReasons: DEFAULT_CANCELLATION_REASONS,
   ticketStatuses: DEFAULT_TICKET_STATUSES,
   printSettings: {
     paperSize: 'THERMAL',

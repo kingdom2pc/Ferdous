@@ -1,13 +1,13 @@
-const CACHE_NAME = 'smart-repair-pro-v6';
+const CACHE_NAME = 'smart-repair-pro-v7';
 const ASSETS_TO_CACHE = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png',
-  '/icon.svg',
-  '/icon-192.png',
-  '/icon-512.png',
-  '/apple-touch-icon.png'
+  './',
+  './index.html',
+  './manifest.json',
+  './assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png'
 ];
 
 // Perform install steps and activate immediately
@@ -92,7 +92,7 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           // If offline, serve cached index.html
           return caches.match(event.request).then((cached) => {
-            return cached || caches.match('/index.html') || caches.match('/');
+            return cached || caches.match('./index.html') || caches.match('./');
           });
         })
     );

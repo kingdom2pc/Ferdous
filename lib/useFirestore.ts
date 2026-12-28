@@ -177,6 +177,7 @@ export function sanitizeTicketPayload(uid: string, raw: Record<string, any>, for
     updatedAt: (truncateStr(safeRaw.updatedAt || nowISO, 64) || nowISO),
     wasRepaired: Boolean(safeRaw.wasRepaired),
     wasCancelled: Boolean(safeRaw.wasCancelled),
+    cancellationReason: truncateStr(safeRaw.cancellationReason ?? '', 500) ?? '',
     notes: truncateStr(safeRaw.notes ?? '', 5000) ?? '',
   };
 
@@ -240,6 +241,10 @@ export function sanitizeStoreSettingsPayload(uid: string, raw: Record<string, an
     ticketStatuses: cleanMapArray(safeRaw.ticketStatuses, 50),
     updatedAt: (truncateStr(safeRaw.updatedAt || nowISO, 64) || nowISO),
   };
+
+  if (Array.isArray(safeRaw.cancellationReasons)) {
+    payload.cancellationReasons = cleanStringArray(safeRaw.cancellationReasons, 200, 250);
+  }
 
   if (typeof safeRaw.logo === 'string' && safeRaw.logo.length > 0) {
     payload.logo = truncateStr(safeRaw.logo, 600000);

@@ -28,10 +28,11 @@ import {
   PackageCheck,
   Coins,
   Share2,
+  MessageSquareWarning,
 } from "lucide-react";
 import { Ticket, StoreSettings } from "../types";
 import { StatusPulsingBadge, getStatusConfig, DeliveredOutcomeBadge } from "./Tickets";
-import { cleanStatusText, getStatusColorClassesByColor } from "../constants";
+import { cleanStatusText, getStatusColorClassesByColor, isCancellationStatus } from "../constants";
 
 interface TicketDetailsModalProps {
   ticket: Ticket | null;
@@ -265,6 +266,25 @@ export const TicketDetailsModal: React.FC<TicketDetailsModalProps> = ({
 
         {/* MODAL BODY (SCROLLABLE) */}
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-6 custom-scrollbar text-right">
+          {/* CANCELLATION REASON BANNER (if cancelled or reason exists) */}
+          {(ticket.cancellationReason || isCancellationStatus(ticket.status) || ticket.wasCancelled) && (
+            <div className="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/25 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+                <MessageSquareWarning size={18} />
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-rose-600 dark:text-rose-400">
+                  سبب الإلغاء
+                </div>
+                <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5">
+                  {ticket.cancellationReason?.trim()
+                    ? ticket.cancellationReason
+                    : "لم يتم تحديد سبب للإلغاء بعد"}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* SECTION 1: CUSTOMER & DEVICE BENTO CARDS */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Customer Information Card */}

@@ -51,7 +51,7 @@ service cloud.firestore {
           'deviceType', 'deviceBrand', 'deviceModel', 'serialNumber', 'accessories',
           'issueDescription', 'technicianNotes', 'partsUsed', 'status',
           'costEstimate', 'paidAmount', 'discount', 'createdAt', 'updatedAt', 'deliveredAt',
-          'wasRepaired', 'wasCancelled', 'notes', 'technicianName',
+          'wasRepaired', 'wasCancelled', 'cancellationReason', 'notes', 'technicianName',
           'customerApprovalStatus', 'customerApprovalDate', 'customerApprovalNotes',
           'customerSignature', 'customerGender', 'reportedBy', 'assignedTo', 'history'
         ]) &&
@@ -79,6 +79,7 @@ service cloud.firestore {
         isStr(data.get('deliveredAt', ''), 64) &&
         data.get('wasRepaired', false) is bool &&
         data.get('wasCancelled', false) is bool &&
+        isStr(data.get('cancellationReason', ''), 500) &&
         isStr(data.get('notes', ''), 5000) &&
         isStr(data.get('technicianName', ''), 160) &&
         data.get('customerApprovalStatus', 'PENDING') in ['PENDING', 'APPROVED', 'REJECTED'] &&
@@ -116,7 +117,7 @@ service cloud.firestore {
           'ownerId', 'name', 'address', 'phone', 'email', 'website', 'logo',
           'termsAndConditions', 'deviceCategories', 'deviceBrands', 'deviceModels',
           'deviceAccessories', 'commonIssues', 'spareParts', 'technicians',
-          'ticketStatuses', 'printSettings', 'whatsappTemplates', 'taxSettings',
+          'ticketStatuses', 'cancellationReasons', 'printSettings', 'whatsappTemplates', 'taxSettings',
           'backupSettings', 'themeMode', 'primaryColor', 'themePreset',
           'themeAmbiance', 'uiDensity', 'fontScale', 'customerApprovalSettings',
           'apiKeys', 'googleSyncSettings', 'dashboardLockEnabled', 'dashboardPin',
@@ -139,6 +140,7 @@ service cloud.firestore {
         isStrList(data.get('spareParts', []), 500) &&
         isStrList(data.get('technicians', []), 100) &&
         isMapList(data.get('ticketStatuses', []), 50) &&
+        isStrList(data.get('cancellationReasons', []), 200) &&
         data.get('printSettings', {}) is map &&
         data.get('whatsappTemplates', {}) is map &&
         data.get('taxSettings', {}) is map &&

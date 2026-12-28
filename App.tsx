@@ -1005,7 +1005,12 @@ const App: React.FC = () => {
   const patchedStoreSettings = useMemo(() => {
     if (!storeSettings) return DEFAULT_STORE_SETTINGS;
     
-    const settings = { ...storeSettings, logo: storeSettings.logo || APP_LOGO_URL };
+    const normalizedLogo =
+      !storeSettings.logo ||
+      storeSettings.logo === '/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png'
+        ? APP_LOGO_URL
+        : storeSettings.logo;
+    const settings = { ...storeSettings, logo: normalizedLogo };
     
     // Ensure WA templates exist
     if (!settings.whatsappTemplates) {
@@ -1050,6 +1055,10 @@ const App: React.FC = () => {
       }
       return updated;
     });
+
+    if (!Array.isArray(settings.cancellationReasons)) {
+      settings.cancellationReasons = [...(DEFAULT_STORE_SETTINGS.cancellationReasons || [])];
+    }
 
     return settings;
   }, [storeSettings]);
@@ -1114,7 +1123,13 @@ const App: React.FC = () => {
   }, [safeTickets, getTicketType]);
 
   const cancelledTickets = useMemo(() => {
-    return safeTickets.filter(t => getTicketType(t.status) === 'CANCELLED');
+    return safeTickets.filter(
+      (t) =>
+        getTicketType(t.status) === 'CANCELLED' ||
+        t.status === 'COMPANY_CANCELLED_RECEIVING' ||
+        cleanStatusText(t.status) === 'تم الغاء الاصلاح من الشركة وجاري الاستلام' ||
+        cleanStatusText(t.status) === 'تم إلغاء الإصلاح من الشركة وجاري الاستلام',
+    );
   }, [safeTickets, getTicketType]);
 
   const renderContent = () => {
