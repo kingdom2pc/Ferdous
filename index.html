@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0284c7" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="مدير الصيانة" />
+    <meta name="application-name" content="مدير الصيانة الذكي" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="description" content="نظام متكامل لإدارة مراكز صيانة الأجهزة مع تطبيق للجوال ومزامنة لحظية." />
+    <meta property="og:title" content="Smart Repair Pro - مدير الصيانة الذكي" />
+    <meta property="og:description" content="نظام متكامل لإدارة مراكز صيانة الأجهزة مع تطبيق للجوال ومزامنة لحظية." />
+    <meta property="og:image" content="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <title>مدير الصيانة الذكي</title>
+    <link rel="icon" type="image/png" href="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <link rel="apple-touch-icon" href="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <link rel="apple-touch-icon" sizes="192x192" href="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <link rel="apple-touch-icon" sizes="512x512" href="/assets/aistudio/Gemini_Generated_Image_f3f4858e3ad0205a_973c523f.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@200;300;400;500;700;800&display=swap" rel="stylesheet">
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Tajawal', 'sans-serif'],
+            },
+            colors: {
+              primary: {
+                50: 'var(--color-primary-50)',
+                100: 'var(--color-primary-100)',
+                500: 'var(--color-primary-500)',
+                600: 'var(--color-primary-600)',
+                700: 'var(--color-primary-700)',
+              }
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      :root {
+        --color-primary-50: #f0f9ff;
+        --color-primary-100: #e0f2fe;
+        --color-primary-500: #0ea5e9;
+        --color-primary-600: #0284c7;
+        --color-primary-700: #0369a1;
+      }
+
+      @keyframes slide-up {
+        from { transform: translateY(20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      @keyframes slide-down {
+        from { transform: translateY(-20px); opacity: 0; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      @keyframes scale-up {
+        from { transform: scale(0.95); opacity: 0; }
+        to { transform: scale(1); opacity: 1; }
+      }
+      @keyframes fade-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes progress-shrink {
+        from { transform: scaleX(1); }
+        to { transform: scaleX(0); }
+      }
+      @keyframes pulse-slow {
+        0%, 100% { opacity: 0.1; }
+        50% { opacity: 0.3; }
+      }
+      
+      .animate-slide-up { animation: slide-up 0.5s ease-out forwards; }
+      .animate-slide-down { animation: slide-down 0.5s ease-out forwards; }
+      .animate-scale-up { animation: scale-up 0.4s ease-out forwards; }
+      .animate-fade-in { animation: fade-in 0.6s ease-out forwards; }
+      .animate-pulse-slow { animation: pulse-slow 4s ease-in-out infinite; }
+
+      .delay-100 { animation-delay: 0.1s; }
+      .delay-200 { animation-delay: 0.2s; }
+      .delay-300 { animation-delay: 0.3s; }
+      .delay-400 { animation-delay: 0.4s; }
+
+      html, body {
+        font-family: 'Tajawal', sans-serif;
+        background-color: #f3f4f6;
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        min-height: 100%;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 0;
+        overflow-x: hidden;
+        overflow-x: clip;
+        -webkit-text-size-adjust: 100%;
+        overscroll-behavior-y: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #root {
+        width: 100%;
+        max-width: 100%;
+        min-height: 100%;
+        min-height: 100dvh;
+      }
+      /* ارتفاعات ديناميكية مطابقة لشاشة iPad و Safari بدون قص خلف شريط العنوان */
+      .app-h-screen {
+        height: 100vh;
+        height: 100dvh;
+      }
+      .app-min-h-screen {
+        min-height: 100vh;
+        min-height: 100dvh;
+      }
+      .modal-max-h {
+        max-height: 92vh;
+        max-height: 92dvh;
+      }
+      .modal-max-h-90 {
+        max-height: 90vh;
+        max-height: 90dvh;
+      }
+      .overflow-y-auto,
+      .overflow-x-auto {
+        -webkit-overflow-scrolling: touch;
+      }
+      select {
+        max-width: 100%;
+      }
+      .dark body, .dark html {
+        background-color: #0f172a;
+        color: #f8fafc;
+      }
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1; 
+      }
+      .dark ::-webkit-scrollbar-track {
+        background: #1e293b;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #cbd5e1; 
+        border-radius: 4px;
+      }
+      .dark ::-webkit-scrollbar-thumb {
+        background: #475569;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8; 
+      }
+
+      /* دعم مساحات أمان شاشات الجوال والآيباد والآيفون (Safe Area Insets) */
+      @supports (padding: max(0px)) {
+        .pb-safe {
+          padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+        .pt-safe {
+          padding-top: max(0.5rem, env(safe-area-inset-top));
+        }
+        .px-safe {
+          padding-left: max(0.75rem, env(safe-area-inset-left));
+          padding-right: max(0.75rem, env(safe-area-inset-right));
+        }
+      }
+
+      /* أنماط خلفيات المظاهر (Theme Ambiance Patterns) */
+      [data-ambiance="grid"] body {
+        background-image: radial-gradient(rgba(100, 116, 139, 0.18) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      .dark[data-ambiance="grid"] body {
+        background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+        background-size: 24px 24px;
+      }
+      [data-ambiance="glow"] body {
+        background-image: radial-gradient(circle at 10% 15%, rgba(59, 130, 246, 0.05), transparent 45%), radial-gradient(circle at 90% 85%, rgba(168, 85, 247, 0.05), transparent 45%);
+      }
+      .dark[data-ambiance="glow"] body {
+        background-image: radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.06), transparent 50%), radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.06), transparent 50%);
+      }
+
+      /* كثافة الواجهة (UI Density) */
+      [data-density="compact"] table th,
+      [data-density="compact"] table td {
+        padding-top: 0.45rem !important;
+        padding-bottom: 0.45rem !important;
+      }
+      [data-density="spacious"] table th,
+      [data-density="spacious"] table td {
+        padding-top: 1rem !important;
+        padding-bottom: 1rem !important;
+      }
+
+      /* تكبير الخط المتناسق ذكياً مع عرض الشاشة (Fluid Responsive Font Scaling) */
+      :root {
+        --app-font-scale: 1;
+      }
+      :root[data-font-scale="sm"] { --app-font-scale: 0.9; }
+      :root[data-font-scale="normal"] { --app-font-scale: 1; }
+      :root[data-font-scale="medium"] { --app-font-scale: 1.1; }
+      :root[data-font-scale="large"] { --app-font-scale: 1.2; }
+      :root[data-font-scale="xlarge"] { --app-font-scale: 1.3; }
+      :root[data-font-scale="huge"] { --app-font-scale: 1.4; }
+
+      /* شاشات الجوال الضيقة (<640px): قاعدة متناغمة تمنع تشوه البطاقات */
+      html {
+        font-size: calc(14px * var(--app-font-scale, 1));
+      }
+
+      /* شاشات التابلت والأجهزة المتوسطة (641px - 1024px) */
+      @media (min-width: 641px) and (max-width: 1024px) {
+        html {
+          font-size: calc(15px * var(--app-font-scale, 1));
+        }
+      }
+
+      /* شاشات الحواسيب والمكاتب القياسية (1025px - 1536px) */
+      @media (min-width: 1025px) and (max-width: 1536px) {
+        html {
+          font-size: calc(16px * var(--app-font-scale, 1));
+        }
+      }
+
+      /* الشاشات الكبيرة والعريضة والـ 4K (>1536px) */
+      @media (min-width: 1537px) {
+        html {
+          font-size: calc(17.5px * var(--app-font-scale, 1));
+        }
+      }
+
+      /* حماية عناصر التفاعل من الانقطاع عند التكبير */
+      [data-font-scale="large"] button,
+      [data-font-scale="xlarge"] button,
+      [data-font-scale="huge"] button {
+        min-height: max-content;
+      }
+    </style>
+    <script>
+      (function() {
+        try {
+          const raw = localStorage.getItem('store_settings');
+          if (raw) {
+            const s = JSON.parse(raw);
+            if (s.fontScale) {
+              document.documentElement.setAttribute('data-font-scale', s.fontScale);
+              const map = { sm: 0.9, normal: 1.0, medium: 1.1, large: 1.2, xlarge: 1.3, huge: 1.4 };
+              document.documentElement.style.setProperty('--app-font-scale', String(map[s.fontScale] || 1.0));
+            }
+            if (s.uiDensity) {
+              document.documentElement.setAttribute('data-density', s.uiDensity);
+            }
+            if (s.themeAmbiance) {
+              document.documentElement.setAttribute('data-ambiance', s.themeAmbiance);
+            }
+          }
+        } catch(e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

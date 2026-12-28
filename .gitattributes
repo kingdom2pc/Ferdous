@@ -1,0 +1,19 @@
+# Normalize line endings
+* text=auto
+
+# Treat huge package-lock.json as binary to prevent diff failures or timeout on GitHub
+package-lock.json binary
+package-lock.json -diff
+package-lock.json linguist-generated=true
+
+# Treat heavy migration history JSON files as binary & generated
+migrated_prompt_history/*.json binary
+migrated_prompt_history/*.json -diff
+migrated_prompt_history/*.json linguist-generated=true
+
+migrated_prompt_history/**/*.json binary
+migrated_prompt_history/**/*.json -diff
+migrated_prompt_history/**/*.json linguist-generated=true
+
+*.log -diff
+*.log binary

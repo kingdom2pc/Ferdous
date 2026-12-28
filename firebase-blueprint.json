@@ -1,0 +1,327 @@
+{
+  "entities": {
+    "AccountProfile": {
+      "title": "AccountProfile",
+      "description": "Authenticated Google account profile and workspace owner record",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1024
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "Ticket": {
+      "title": "Ticket",
+      "description": "Repair ticket scoped to the authenticated Google account",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "additionalPhones": {
+          "type": "array"
+        },
+        "deviceType": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "deviceBrand": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "deviceModel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "serialNumber": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "accessories": {
+          "type": "array"
+        },
+        "issueDescription": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "technicianNotes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "partsUsed": {
+          "type": "array"
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "costEstimate": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "deliveredAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "wasRepaired": {
+          "type": "boolean"
+        },
+        "wasCancelled": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "technicianName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "customerApprovalStatus": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "customerApprovalDate": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "customerApprovalNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "customerSignature": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "customerGender": {
+          "type": "string",
+          "enum": ["MALE", "FEMALE"]
+        },
+        "reportedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "assignedTo": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "history": {
+          "type": "array"
+        }
+      },
+      "required": ["ownerId", "id", "customerName", "status", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer record scoped to the authenticated Google account",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "additionalPhones": {
+          "type": "array"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["ownerId", "id", "name", "phone", "createdAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Store configuration, theme, print, tax, and WhatsApp templates scoped to the authenticated Google account",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "logo": {
+          "type": "string",
+          "maxLength": 600000
+        },
+        "termsAndConditions": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "deviceCategories": { "type": "array" },
+        "deviceBrands": { "type": "array" },
+        "deviceModels": { "type": "array" },
+        "deviceAccessories": { "type": "array" },
+        "commonIssues": { "type": "array" },
+        "spareParts": { "type": "array" },
+        "technicians": { "type": "array" },
+        "ticketStatuses": { "type": "array" },
+        "printSettings": { "type": "object" },
+        "whatsappTemplates": { "type": "object" },
+        "taxSettings": { "type": "object" },
+        "backupSettings": { "type": "object" },
+        "themeMode": {
+          "type": "string",
+          "enum": ["light", "dark", "system"]
+        },
+        "primaryColor": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "themePreset": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "themeAmbiance": {
+          "type": "string",
+          "enum": ["clean", "grid", "glow", "glass"]
+        },
+        "uiDensity": {
+          "type": "string",
+          "enum": ["standard", "compact", "spacious"]
+        },
+        "fontScale": {
+          "type": "string",
+          "enum": ["sm", "normal", "medium", "large", "xlarge", "huge"]
+        },
+        "customerApprovalSettings": { "type": "object" },
+        "apiKeys": { "type": "object" },
+        "googleSyncSettings": { "type": "object" },
+        "dashboardLockEnabled": { "type": "boolean" },
+        "dashboardPin": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["ownerId", "name", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "accounts/{uid}": {
+      "schema": "AccountProfile",
+      "description": "Authenticated Google user profile root document"
+    },
+    "accounts/{uid}/tickets/{ticketId}": {
+      "schema": "Ticket",
+      "description": "Repair tickets privately stored in the signed-in Google account"
+    },
+    "accounts/{uid}/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Customer directory privately stored in the signed-in Google account"
+    },
+    "accounts/{uid}/settings/{settingId}": {
+      "schema": "StoreSettings",
+      "description": "Store settings privately stored in the signed-in Google account"
+    }
+  }
+}

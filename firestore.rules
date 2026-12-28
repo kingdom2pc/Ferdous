@@ -1,0 +1,216 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny all paths including legacy root collections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Lean, Low-Expression Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(uid) {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.uid == uid &&
+        isValidId(uid);
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isStrList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isMapList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    // --- Validation Blueprints (Called on BOTH create and update) ---
+    function isValidAccountProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        isStr(data.email, 254) &&
+        isStr(data.displayName, 160) &&
+        (data.get('photoURL', null) == null || isStr(data.photoURL, 1024)) &&
+        isStr(data.createdAt, 64) &&
+        isStr(data.updatedAt, 64);
+    }
+
+    function isValidTicket(data, uid, ticketId) {
+      return data.keys().hasAll(['ownerId', 'id', 'customerName', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'id', 'customerId', 'customerName', 'customerPhone', 'additionalPhones',
+          'deviceType', 'deviceBrand', 'deviceModel', 'serialNumber', 'accessories',
+          'issueDescription', 'technicianNotes', 'partsUsed', 'status',
+          'costEstimate', 'paidAmount', 'discount', 'createdAt', 'updatedAt', 'deliveredAt',
+          'wasRepaired', 'wasCancelled', 'notes', 'technicianName',
+          'customerApprovalStatus', 'customerApprovalDate', 'customerApprovalNotes',
+          'customerSignature', 'customerGender', 'reportedBy', 'assignedTo', 'history'
+        ]) &&
+        data.ownerId == uid &&
+        data.ownerId == request.auth.uid &&
+        data.id == ticketId &&
+        isStr(data.get('customerId', ''), 128) &&
+        isStr(data.customerName, 200) &&
+        isStr(data.get('customerPhone', ''), 64) &&
+        isStrList(data.get('additionalPhones', []), 20) &&
+        isStr(data.get('deviceType', ''), 120) &&
+        isStr(data.get('deviceBrand', ''), 120) &&
+        isStr(data.get('deviceModel', ''), 160) &&
+        isStr(data.get('serialNumber', ''), 120) &&
+        isStrList(data.get('accessories', []), 50) &&
+        isStr(data.get('issueDescription', ''), 5000) &&
+        isStr(data.get('technicianNotes', ''), 5000) &&
+        isMapList(data.get('partsUsed', []), 100) &&
+        data.status is string && data.status.size() > 0 && data.status.size() <= 120 &&
+        data.get('costEstimate', 0) is number &&
+        data.get('paidAmount', 0) is number &&
+        data.get('discount', 0) is number &&
+        isStr(data.createdAt, 64) &&
+        isStr(data.updatedAt, 64) &&
+        isStr(data.get('deliveredAt', ''), 64) &&
+        data.get('wasRepaired', false) is bool &&
+        data.get('wasCancelled', false) is bool &&
+        isStr(data.get('notes', ''), 5000) &&
+        isStr(data.get('technicianName', ''), 160) &&
+        data.get('customerApprovalStatus', 'PENDING') in ['PENDING', 'APPROVED', 'REJECTED'] &&
+        isStr(data.get('customerApprovalDate', ''), 64) &&
+        isStr(data.get('customerApprovalNotes', ''), 2000) &&
+        isStr(data.get('customerSignature', ''), 250000) &&
+        data.get('customerGender', 'MALE') in ['MALE', 'FEMALE'] &&
+        isStr(data.get('reportedBy', ''), 160) &&
+        isStr(data.get('assignedTo', ''), 160) &&
+        isMapList(data.get('history', []), 200);
+    }
+
+    function isValidCustomer(data, uid, customerId) {
+      return data.keys().hasAll(['ownerId', 'id', 'name', 'phone', 'createdAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'id', 'name', 'phone', 'additionalPhones',
+          'email', 'address', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == uid &&
+        data.ownerId == request.auth.uid &&
+        data.id == customerId &&
+        isStr(data.name, 200) &&
+        isStr(data.phone, 64) &&
+        isStrList(data.get('additionalPhones', []), 20) &&
+        isStr(data.get('email', ''), 254) &&
+        isStr(data.get('address', ''), 500) &&
+        isStr(data.get('notes', ''), 5000) &&
+        isStr(data.createdAt, 64) &&
+        isStr(data.get('updatedAt', ''), 64);
+    }
+
+    function isValidStoreSettings(data, uid) {
+      return data.keys().hasAll(['ownerId', 'name', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'address', 'phone', 'email', 'website', 'logo',
+          'termsAndConditions', 'deviceCategories', 'deviceBrands', 'deviceModels',
+          'deviceAccessories', 'commonIssues', 'spareParts', 'technicians',
+          'ticketStatuses', 'printSettings', 'whatsappTemplates', 'taxSettings',
+          'backupSettings', 'themeMode', 'primaryColor', 'themePreset',
+          'themeAmbiance', 'uiDensity', 'fontScale', 'customerApprovalSettings',
+          'apiKeys', 'googleSyncSettings', 'dashboardLockEnabled', 'dashboardPin',
+          'updatedAt'
+        ]) &&
+        data.ownerId == uid &&
+        data.ownerId == request.auth.uid &&
+        isStr(data.name, 200) &&
+        isStr(data.get('address', ''), 500) &&
+        isStr(data.get('phone', ''), 64) &&
+        isStr(data.get('email', ''), 254) &&
+        isStr(data.get('website', ''), 300) &&
+        (data.get('logo', null) == null || isStr(data.logo, 600000)) &&
+        isStr(data.get('termsAndConditions', ''), 10000) &&
+        isStrList(data.get('deviceCategories', []), 100) &&
+        isStrList(data.get('deviceBrands', []), 200) &&
+        isStrList(data.get('deviceModels', []), 500) &&
+        isStrList(data.get('deviceAccessories', []), 200) &&
+        isStrList(data.get('commonIssues', []), 200) &&
+        isStrList(data.get('spareParts', []), 500) &&
+        isStrList(data.get('technicians', []), 100) &&
+        isMapList(data.get('ticketStatuses', []), 50) &&
+        data.get('printSettings', {}) is map &&
+        data.get('whatsappTemplates', {}) is map &&
+        data.get('taxSettings', {}) is map &&
+        data.get('backupSettings', {}) is map &&
+        data.get('themeMode', 'light') in ['light', 'dark', 'system'] &&
+        isStr(data.get('primaryColor', ''), 64) &&
+        isStr(data.get('themePreset', ''), 64) &&
+        data.get('themeAmbiance', 'clean') in ['clean', 'grid', 'glow', 'glass'] &&
+        data.get('uiDensity', 'standard') in ['standard', 'compact', 'spacious'] &&
+        data.get('fontScale', 'normal') in ['sm', 'normal', 'medium', 'large', 'xlarge', 'huge'] &&
+        data.get('customerApprovalSettings', {}) is map &&
+        data.get('apiKeys', {}) is map &&
+        data.get('googleSyncSettings', {}) is map &&
+        data.get('dashboardLockEnabled', false) is bool &&
+        isStr(data.get('dashboardPin', ''), 32) &&
+        isStr(data.updatedAt, 64);
+    }
+
+    // --- Account Root & Subcollections ---
+    match /accounts/{uid} {
+      allow get: if isVerifiedOwner(uid);
+      allow list: if false;
+      allow create: if isVerifiedOwner(uid) && isValidAccountProfile(request.resource.data, uid);
+      allow update: if isVerifiedOwner(uid) &&
+        isValidAccountProfile(request.resource.data, uid) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+
+      match /tickets/{ticketId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(ticketId) && (resource == null || resource.data.ownerId == request.auth.uid);
+        allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) && isValidId(ticketId) && isValidTicket(request.resource.data, uid, ticketId);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(ticketId) &&
+          isValidTicket(request.resource.data, uid, ticketId) &&
+          resource.data.ownerId == request.auth.uid &&
+          request.resource.data.ownerId == resource.data.ownerId &&
+          request.resource.data.id == resource.data.id &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId', 'id']);
+        allow delete: if isVerifiedOwner(uid) && isValidId(ticketId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      match /customers/{customerId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(customerId) && (resource == null || resource.data.ownerId == request.auth.uid);
+        allow list: if isVerifiedOwner(uid) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(uid) && isValidId(customerId) && isValidCustomer(request.resource.data, uid, customerId);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(customerId) &&
+          isValidCustomer(request.resource.data, uid, customerId) &&
+          resource.data.ownerId == request.auth.uid &&
+          request.resource.data.ownerId == resource.data.ownerId &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'phone', 'additionalPhones', 'email', 'address', 'notes', 'createdAt', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(uid) && isValidId(customerId) && resource.data.ownerId == request.auth.uid;
+      }
+
+      match /settings/{settingId} {
+        allow get: if isVerifiedOwner(uid) && isValidId(settingId) && (resource == null || resource.data.ownerId == request.auth.uid);
+        allow list: if false;
+        allow create: if isVerifiedOwner(uid) && isValidId(settingId) && isValidStoreSettings(request.resource.data, uid);
+        allow update: if isVerifiedOwner(uid) &&
+          isValidId(settingId) &&
+          isValidStoreSettings(request.resource.data, uid) &&
+          resource.data.ownerId == request.auth.uid &&
+          request.resource.data.ownerId == resource.data.ownerId &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['ownerId']);
+        allow delete: if false;
+      }
+    }
+  }
+}
