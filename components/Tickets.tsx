@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useMemo, useCallback } from "react"
 import { motion, AnimatePresence } from "motion/react";
 import { createPortal } from "react-dom";
 import { useSmartDropdown, isTouchDevice } from "../utils/dropdownPosition";
+import { useDeviceProfile } from "../utils/deviceProfile";
 import {
   Ticket,
   StoreSettings,
@@ -1185,9 +1186,22 @@ const Tickets: React.FC<TicketsProps> = ({
   onOpenShortcutsModal,
   focusSearchTrigger,
 }) => {
+  const deviceProfile = useDeviceProfile();
+  const shouldUseCardView =
+    deviceProfile.isMobile ||
+    (deviceProfile.isIpad && deviceProfile.orientation === "portrait");
+  const hasManuallyToggledViewRef = useRef(false);
+
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [viewMode, setViewMode] = useState<"list" | "grid">(() =>
+    shouldUseCardView ? "grid" : "list"
+  );
+
+  useEffect(() => {
+    if (hasManuallyToggledViewRef.current) return;
+    setViewMode(shouldUseCardView ? "grid" : "list");
+  }, [shouldUseCardView]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTicket, setEditingTicket] = useState<Ticket | null>(null);
   const [financialEditingTicket, setFinancialEditingTicket] =
@@ -2763,6 +2777,7 @@ const Tickets: React.FC<TicketsProps> = ({
         e.key === "ر";
       if (isKeyV && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
+        hasManuallyToggledViewRef.current = true;
         setViewMode((current) => (current === "list" ? "grid" : "list"));
         return;
       }
@@ -5768,43 +5783,54 @@ const Tickets: React.FC<TicketsProps> = ({
           </div>
 
           {/* Top Quick Actions (New Ticket, Print, Shortcuts, View switcher) */}
-          <div className="flex items-center gap-2 flex-wrap justify-end">
+          <div className="flex items-center gap-2 flex-wrap justify-between sm:justify-end w-full sm:w-auto">
             {/* View Mode Toggle: List / Grid */}
             <div className="flex bg-gray-100 dark:bg-slate-700/60 p-1 rounded-xl border border-gray-200 dark:border-slate-600 shrink-0">
               <button
-                onClick={() => setViewMode("list")}
-                className={`p-1.5 sm:p-2 rounded-lg transition-all ${viewMode === "list" ? "bg-white dark:bg-slate-600 text-primary-600 dark:text-white shadow-xs font-bold" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"}`}
+                onClick={() => {
+                  hasManuallyToggledViewRef.current = true;
+                  setViewMode("list");
+                }}
+                className={`min-h-[36px] min-w-[38px] flex items-center justify-center p-1.5 sm:p-2 rounded-lg transition-all cursor-pointer ${viewMode === "list" ? "bg-white dark:bg-slate-600 text-primary-600 dark:text-white shadow-xs font-bold" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"}`}
                 title="عرض جدول / قائمة"
+                aria-label="عرض جدول"
               >
-                <List size={17} />
+                <List size={18} />
               </button>
               <button
-                onClick={() => setViewMode("grid")}
-                className={`p-1.5 sm:p-2 rounded-lg transition-all ${viewMode === "grid" ? "bg-white dark:bg-slate-600 text-primary-600 dark:text-white shadow-xs font-bold" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"}`}
+                onClick={() => {
+                  hasManuallyToggledViewRef.current = true;
+                  setViewMode("grid");
+                }}
+                className={`min-h-[36px] min-w-[38px] flex items-center justify-center p-1.5 sm:p-2 rounded-lg transition-all cursor-pointer ${viewMode === "grid" ? "bg-white dark:bg-slate-600 text-primary-600 dark:text-white shadow-xs font-bold" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"}`}
                 title="عرض بطاقات / شبكة"
+                aria-label="عرض بطاقات"
               >
-                <LayoutGrid size={17} />
+                <LayoutGrid size={18} />
               </button>
             </div>
 
-            {/* Shortcuts Help */}
-            <button
-              onClick={() => onOpenShortcutsModal ? onOpenShortcutsModal() : setShowShortcutsLegend(true)}
-              className="flex items-center justify-center gap-1.5 p-2 sm:p-2.5 bg-gray-50 dark:bg-slate-700/60 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-600 rounded-xl transition-all shadow-xs shrink-0 cursor-pointer group"
-              title="اختصارات لوحة المفاتيح (Shift + ? أو F1)"
-            >
-              <Keyboard size={17} className="text-amber-500 group-hover:scale-110 transition-transform" />
-              <span className="hidden sm:inline text-xs font-bold text-gray-700 dark:text-gray-300">الاختصارات</span>
-              <kbd className="hidden md:inline-block text-[10px] font-mono font-bold text-gray-500 dark:text-gray-400 bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-gray-200 dark:border-slate-600 shadow-2xs">F1</kbd>
-            </button>
+            {/* Shortcuts Help (desktop only, hidden on mobile & touch iPad) */}
+            {!deviceProfile.isMobile && !(deviceProfile.isIpad && deviceProfile.isTouch) && (
+              <button
+                onClick={() => onOpenShortcutsModal ? onOpenShortcutsModal() : setShowShortcutsLegend(true)}
+                className="hidden lg:flex items-center justify-center gap-1.5 p-2 sm:p-2.5 bg-gray-50 dark:bg-slate-700/60 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-600 rounded-xl transition-all shadow-xs shrink-0 cursor-pointer group"
+                title="اختصارات لوحة المفاتيح (Shift + ? أو F1)"
+              >
+                <Keyboard size={17} className="text-amber-500 group-hover:scale-110 transition-transform" />
+                <span className="hidden sm:inline text-xs font-bold text-gray-700 dark:text-gray-300">الاختصارات</span>
+                <kbd className="hidden md:inline-block text-[10px] font-mono font-bold text-gray-500 dark:text-gray-400 bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-gray-200 dark:border-slate-600 shadow-2xs">F1</kbd>
+              </button>
+            )}
 
             {/* Print All */}
             <button
               onClick={handlePrintAllTickets}
-              className="flex items-center justify-center gap-1.5 bg-gray-50 dark:bg-slate-700/60 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-200 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-600 transition-all text-xs sm:text-sm font-bold shadow-xs shrink-0"
+              className="min-h-[42px] flex items-center justify-center gap-1.5 bg-gray-50 dark:bg-slate-700/60 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-gray-200 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-xl hover:bg-gray-100 dark:hover:bg-slate-600 transition-all text-xs sm:text-sm font-bold shadow-xs shrink-0 cursor-pointer"
               title="طباعة السجل الحالي"
+              aria-label="طباعة السجل"
             >
-              <Printer size={16} className="text-purple-600" />
+              <Printer size={17} className="text-purple-600" />
               <span className="hidden sm:inline">طباعة السجل</span>
             </button>
 
@@ -5813,10 +5839,10 @@ const Tickets: React.FC<TicketsProps> = ({
               <button
                 type="button"
                 onClick={() => setIsManageReasonsModalOpen(true)}
-                className="flex items-center justify-center gap-1.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all text-xs sm:text-sm font-bold shadow-xs shrink-0 cursor-pointer"
+                className="min-h-[42px] flex items-center justify-center gap-1.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-all text-xs sm:text-sm font-bold shadow-xs shrink-0 cursor-pointer"
                 title="إضافة وإدارة أسباب الإلغاء"
               >
-                <MessageSquareWarning size={16} className="text-rose-600 dark:text-rose-400" />
+                <MessageSquareWarning size={17} className="text-rose-600 dark:text-rose-400" />
                 <span>أسباب الإلغاء</span>
                 <span className="font-mono tabular-nums text-xs opacity-75">
                   ({cancellationReasons.length})
@@ -5828,11 +5854,11 @@ const Tickets: React.FC<TicketsProps> = ({
             {viewType === "active" && (
               <button
                 onClick={() => handleOpenModal()}
-                className="flex items-center justify-center gap-1.5 bg-primary-600 hover:bg-primary-700 text-white px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl transition-all text-xs sm:text-sm font-bold shadow-md shadow-primary-500/20 active:scale-95 shrink-0"
+                className="min-h-[42px] flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 sm:px-4 sm:py-2.5 rounded-xl transition-all text-sm font-bold shadow-md shadow-primary-500/20 active:scale-95 shrink-0 cursor-pointer"
               >
-                <Plus size={17} />
+                <Plus size={18} />
                 <span>تذكرة جديدة</span>
-                <kbd className="hidden sm:inline-block text-[10px] font-mono font-bold bg-white/20 px-1.5 py-0.5 rounded text-white" title="اضغط على F2 أو Alt+N">F2</kbd>
+                <kbd className="hidden lg:inline-block text-[10px] font-mono font-bold bg-white/20 px-1.5 py-0.5 rounded text-white" title="اضغط على F2 أو Alt+N">F2</kbd>
               </button>
             )}
           </div>

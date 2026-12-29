@@ -1535,23 +1535,23 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/60 backdrop-blur-md animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-3 md:p-5 lg:p-6 bg-black/60 backdrop-blur-md animate-fade-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-5xl modal-max-h flex flex-col shadow-2xl border border-gray-200/90 dark:border-slate-800 overflow-hidden animate-scale-up">
+      <div className="bg-white dark:bg-slate-900 rounded-none sm:rounded-3xl w-full max-w-5xl h-full sm:h-auto max-h-full sm:modal-max-h flex flex-col shadow-2xl border-0 sm:border border-gray-200/90 dark:border-slate-800 overflow-hidden animate-scale-up">
         {/* ================= MODAL HEADER ================= */}
-        <div className="px-5 py-4 sm:px-6 border-b border-gray-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/90 backdrop-blur-md shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="px-3.5 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-4 pb-3 sm:pb-4 border-b border-gray-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 bg-slate-50/70 dark:bg-slate-900/90 backdrop-blur-md shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div
-              className={`p-2.5 rounded-2xl shrink-0 ${
+              className={`p-2 sm:p-2.5 rounded-2xl shrink-0 ${
                 editingTicket
                   ? "bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/20"
                   : "bg-gradient-to-tr from-primary-600 to-emerald-600 text-white shadow-md shadow-primary-500/20"
               }`}
             >
-              {editingTicket ? <Cpu size={22} /> : <Plus size={22} />}
+              {editingTicket ? <Cpu size={20} /> : <Plus size={20} />}
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
@@ -1681,10 +1681,11 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
             {/* Close Button */}
             <button
               onClick={onClose}
-              className="w-9 h-9 rounded-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-gray-500 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors shrink-0"
+              className="w-10 h-10 rounded-full bg-gray-100 dark:bg-slate-800 flex items-center justify-center text-gray-500 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors shrink-0 cursor-pointer"
               title="إغلاق (Esc)"
+              aria-label="إغلاق النافذة"
             >
-              <X size={18} />
+              <X size={20} />
             </button>
           </div>
         </div>
@@ -1759,7 +1760,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
         )}
 
         {/* ================= MODAL BODY / SECTIONS ================= */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6 custom-scrollbar">
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-6 md:p-7 space-y-5 sm:space-y-6 custom-scrollbar">
           {/* SECTION 1: CUSTOMER & DEVICE */}
           {(viewMode === "all" || activeTab === "CUSTOMER_DEVICE") && (
             <div
@@ -3208,28 +3209,28 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
         </div>
 
         {/* ================= MODAL FOOTER / ACTION BAR ================= */}
-        <div className="p-4 sm:p-5 border-t border-gray-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-3.5 py-3 sm:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-gray-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 shrink-0">
           {/* Quick Real-Time Summary Ribbon */}
-          <div className="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300 overflow-hidden">
-            <div className="flex items-center gap-1.5 font-bold">
-              <span className="text-gray-400">العميل:</span>
-              <span className="text-gray-900 dark:text-white truncate max-w-[120px] sm:max-w-[180px]">
+          <div className="flex items-center gap-2.5 sm:gap-3 text-xs text-gray-600 dark:text-gray-300 overflow-hidden w-full sm:w-auto justify-between sm:justify-start">
+            <div className="flex items-center gap-1.5 font-bold min-w-0">
+              <span className="text-gray-400 shrink-0">العميل:</span>
+              <span className="text-gray-900 dark:text-white truncate max-w-[140px] sm:max-w-[180px]">
                 {formData.customerName || "لم يحدد بعد"}
               </span>
             </div>
 
             <span className="text-gray-300 dark:text-slate-700">|</span>
 
-            <div className="hidden sm:flex items-center gap-1.5 font-bold">
+            <div className="hidden md:flex items-center gap-1.5 font-bold">
               <span className="text-gray-400">الجهاز:</span>
               <span className="text-gray-900 dark:text-white truncate max-w-[140px]">
                 {formData.deviceBrand} {formData.deviceModel || "..."}
               </span>
             </div>
 
-            <span className="hidden sm:inline text-gray-300 dark:text-slate-700">|</span>
+            <span className="hidden md:inline text-gray-300 dark:text-slate-700">|</span>
 
-            <div className="flex items-center gap-1.5 font-bold">
+            <div className="flex items-center gap-1.5 font-bold shrink-0">
               <span className="text-gray-400">المتبقي:</span>
               <span
                 className={`font-mono ${
@@ -3242,16 +3243,16 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center gap-2.5 mr-auto sm:mr-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto justify-end">
             {viewMode === "tabs" && (
               <>
                 {currentTabIndex > 0 && (
                   <button
                     type="button"
                     onClick={handlePrevTab}
-                    className="px-3 py-2 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-200 rounded-xl text-xs font-bold border border-gray-200 dark:border-slate-700 transition-all flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-3 py-2 bg-white dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 text-gray-700 dark:text-gray-200 rounded-xl text-xs sm:text-sm font-bold border border-gray-200 dark:border-slate-700 transition-all flex items-center gap-1 cursor-pointer"
                   >
-                    <ChevronRight size={15} />
+                    <ChevronRight size={16} />
                     <span>السابق</span>
                   </button>
                 )}
@@ -3260,10 +3261,10 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
                   <button
                     type="button"
                     onClick={handleNextTab}
-                    className="px-3.5 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                    className="min-h-[44px] px-3.5 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-gray-800 dark:text-white rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1 cursor-pointer"
                   >
                     <span>التالي</span>
-                    <ChevronLeft size={15} />
+                    <ChevronLeft size={16} />
                   </button>
                 )}
               </>
@@ -3272,7 +3273,7 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs sm:text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+              className="min-h-[44px] px-4 py-2 text-sm font-bold text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
             >
               إلغاء
             </button>
@@ -3280,11 +3281,11 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = React.memo(({
             <button
               type="button"
               onClick={handleSaveCommit}
-              className="px-6 sm:px-7 py-2.5 bg-gradient-to-r from-primary-600 via-primary-600 to-indigo-600 hover:from-primary-700 hover:to-indigo-700 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow-lg shadow-primary-500/25 transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] flex-1 sm:flex-none justify-center px-5 sm:px-7 py-2.5 bg-gradient-to-r from-primary-600 via-primary-600 to-indigo-600 hover:from-primary-700 hover:to-indigo-700 text-white rounded-xl text-sm font-extrabold shadow-lg shadow-primary-500/25 transition-all transform hover:scale-[1.01] active:scale-[0.98] flex items-center gap-2 cursor-pointer"
             >
-              <Save size={16} />
+              <Save size={17} />
               <span>{editingTicket ? "تحديث وحفظ التعديلات" : "حفظ وإنشاء التذكرة"}</span>
-              <span className="text-[10px] opacity-75 font-mono hidden sm:inline">(Ctrl+Enter)</span>
+              <kbd className="text-[10px] opacity-75 font-mono hidden lg:inline">(Ctrl+Enter)</kbd>
             </button>
           </div>
         </div>

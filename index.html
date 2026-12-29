@@ -119,18 +119,22 @@
       .app-h-screen {
         height: 100vh;
         height: 100dvh;
+        height: var(--app-vh, 100dvh);
       }
       .app-min-h-screen {
         min-height: 100vh;
         min-height: 100dvh;
+        min-height: var(--app-vh, 100dvh);
       }
       .modal-max-h {
         max-height: 92vh;
         max-height: 92dvh;
+        max-height: calc(var(--app-vh, 100dvh) * 0.94);
       }
       .modal-max-h-90 {
         max-height: 90vh;
         max-height: 90dvh;
+        max-height: calc(var(--app-vh, 100dvh) * 0.9);
       }
       .overflow-y-auto,
       .overflow-x-auto {
@@ -250,23 +254,100 @@
       [data-font-scale="huge"] button {
         min-height: max-content;
       }
+
+      /* ========== التكيّف التلقائي الاحترافي لأجهزة الجوال والآيباد (iPad & Mobile Auto-Fit) ========== */
+      /* إخفاء شارات اختصارات لوحة المفاتيح تلقائياً في الأجهزة اللمسية */
+      html[data-touch="true"] kbd {
+        display: none !important;
+      }
+
+      /* ضبط مقاس الخط التلقائي على الجوال مع سقف آمن يمنع كسر البطاقات */
+      html[data-device="mobile"] {
+        font-size: clamp(14px, calc(14.5px * min(var(--app-font-scale, 1), 1.15)), 16.5px);
+      }
+
+      /* ضبط مقاس الخط التلقائي على الـ iPad في الوضعين العمودي والأفقي */
+      html[data-device="ipad"] {
+        font-size: clamp(15px, calc(15.5px * min(var(--app-font-scale, 1), 1.2)), 18.5px);
+      }
+      html[data-device="ipad"][data-orientation="landscape"] {
+        font-size: clamp(15.5px, calc(15.8px * min(var(--app-font-scale, 1), 1.2)), 18.5px);
+      }
+
+      /* منع التكبير التلقائي المزعج في Safari (iPhone & iPad) عند النقر داخل حقول الإدخال */
+      html[data-device="mobile"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+      html[data-device="mobile"] select,
+      html[data-device="mobile"] textarea,
+      html[data-device="ipad"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+      html[data-device="ipad"] select,
+      html[data-device="ipad"] textarea {
+        font-size: max(16px, 1rem) !important;
+      }
+
+      /* مساحات لمس مريحة ومتوازنة للأزرار والحقول على الجوال (44px) */
+      html[data-device="mobile"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+      html[data-device="mobile"] select {
+        min-height: 44px;
+      }
+      html[data-device="mobile"] button:not([data-compact-icon]) {
+        touch-action: manipulation;
+      }
+      html[data-device="mobile"] main button:not([data-compact-icon]),
+      html[data-device="mobile"] [role="dialog"] button:not([data-compact-icon]) {
+        min-height: 40px;
+      }
+
+      /* مساحات لمس مريحة للأزرار والحقول والجداول على الـ iPad (42px) */
+      html[data-device="ipad"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+      html[data-device="ipad"] select {
+        min-height: 42px;
+      }
+      html[data-device="ipad"] main button:not([data-compact-icon]) {
+        min-height: 38px;
+        touch-action: manipulation;
+      }
+      html[data-device="ipad"] table th,
+      html[data-device="ipad"] table td {
+        padding-left: 0.65rem;
+        padding-right: 0.65rem;
+      }
+
+      /* منع تجاوز العناصر عرض الشاشة في الجوال والآيباد */
+      html[data-device="mobile"] body,
+      html[data-device="ipad"] body {
+        overflow-x: clip;
+      }
     </style>
     <script>
       (function() {
         try {
+          // 1. Pre-paint automatic Mobile / iPad / Desktop device detection
+          var root = document.documentElement;
+          var w = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+          var h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+          var ua = navigator.userAgent || '';
+          var isIpadHW = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          var isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+          var device = w < 768 ? 'mobile' : (isIpadHW || (w >= 768 && w <= 1180) || (isTouch && w <= 1366)) ? 'ipad' : 'desktop';
+          root.setAttribute('data-device', device);
+          root.setAttribute('data-touch', isTouch ? 'true' : 'false');
+          root.setAttribute('data-orientation', window.innerHeight >= window.innerWidth ? 'portrait' : 'landscape');
+          if (h > 0) root.style.setProperty('--app-vh', Math.round(h) + 'px');
+
+          // 2. Restore saved visual preferences
           const raw = localStorage.getItem('store_settings');
           if (raw) {
             const s = JSON.parse(raw);
             if (s.fontScale) {
-              document.documentElement.setAttribute('data-font-scale', s.fontScale);
+              root.setAttribute('data-font-scale', s.fontScale);
               const map = { sm: 0.9, normal: 1.0, medium: 1.1, large: 1.2, xlarge: 1.3, huge: 1.4 };
-              document.documentElement.style.setProperty('--app-font-scale', String(map[s.fontScale] || 1.0));
+              root.style.setProperty('--app-font-scale', String(map[s.fontScale] || 1.0));
             }
             if (s.uiDensity) {
-              document.documentElement.setAttribute('data-density', s.uiDensity);
+              root.setAttribute('data-density', s.uiDensity);
             }
             if (s.themeAmbiance) {
-              document.documentElement.setAttribute('data-ambiance', s.themeAmbiance);
+              root.setAttribute('data-ambiance', s.themeAmbiance);
             }
           }
         } catch(e) {}

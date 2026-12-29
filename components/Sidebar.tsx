@@ -134,15 +134,15 @@ const Sidebar: React.FC<SidebarProps> = ({
       {/* Mobile Overlay */}
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-20 md:hidden"
+          className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[45] md:hidden"
           onClick={toggleSidebar}
         />
       )}
 
       {/* Sidebar Container */}
       <aside className={`
-        fixed md:sticky md:top-0 inset-y-0 right-0 z-30 app-h-screen
-        ${isCollapsed ? 'md:w-20 w-64' : 'w-64'} 
+        fixed md:sticky md:top-0 inset-y-0 right-0 z-50 md:z-30 app-h-screen
+        ${isCollapsed ? 'md:w-20 w-72 max-w-[82vw]' : 'w-72 max-w-[82vw] md:w-64'} 
         bg-slate-900 dark:bg-slate-950 text-white transition-all duration-300 ease-in-out
         ${isOpen ? 'translate-x-0' : 'translate-x-full md:translate-x-0'}
         flex flex-col shadow-xl shrink-0 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]
@@ -221,9 +221,9 @@ const Sidebar: React.FC<SidebarProps> = ({
                 </span>
 
                 {item.shortcut && !isDeliveredUnpaidWithTickets && (
-                  <span className={`mr-auto opacity-70 group-hover:opacity-100 transition-opacity text-[10px] font-mono font-bold text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/80 shadow-2xs ${isCollapsed ? 'md:hidden' : ''}`} title={`اضغط ${item.shortcut} أو Alt + ${item.shortcut}`}>
+                  <kbd className={`hidden lg:inline-block mr-auto opacity-70 group-hover:opacity-100 transition-opacity text-[10px] font-mono font-bold text-slate-300 bg-slate-800/90 px-1.5 py-0.5 rounded border border-slate-700/80 shadow-2xs ${isCollapsed ? 'md:hidden' : ''}`} title={`اضغط ${item.shortcut} أو Alt + ${item.shortcut}`}>
                     {item.shortcut}
-                  </span>
+                  </kbd>
                 )}
 
                 {isDeliveredUnpaidWithTickets && (

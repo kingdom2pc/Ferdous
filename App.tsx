@@ -41,6 +41,7 @@ import { saveSnapshot } from './lib/localSnapshots';
 import { getDocs, getDoc, query, where, limit } from 'firebase/firestore';
 import { db, auth, syncAccountProfile } from './lib/firebase';
 import { onAuthStateChanged, signOut, User as FirebaseUser } from 'firebase/auth';
+import { useDeviceProfile } from './utils/deviceProfile';
 
 const VALID_VIEWS = [
   'dashboard', 
@@ -124,13 +125,17 @@ const App: React.FC = () => {
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncToastMessage, setSyncToastMessage] = useState<string | null>(null);
 
+  const deviceProfile = useDeviceProfile();
+
   // Responsive Display & Screen Adaptability States (auto-fit iPad / tablet screens)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('repair_shop_sidebar_collapsed');
       if (saved !== null) return saved === 'true';
-      if (typeof window !== 'undefined' && window.innerWidth >= 768 && window.innerWidth <= 1180) {
-        return true;
+      if (typeof window !== 'undefined') {
+        const w = window.innerWidth;
+        if (w >= 768 && w <= 1180) return true;
+        if (document.documentElement.dataset.device === 'ipad') return true;
       }
       return false;
     } catch {
@@ -139,24 +144,15 @@ const App: React.FC = () => {
   });
 
   useEffect(() => {
-    const syncSidebarForViewport = () => {
-      try {
-        if (localStorage.getItem('repair_shop_sidebar_collapsed') !== null) return;
-      } catch {}
-      const w = window.innerWidth;
-      if (w >= 768 && w <= 1180) {
-        setIsSidebarCollapsed(true);
-      } else if (w > 1180) {
-        setIsSidebarCollapsed(false);
-      }
-    };
-    window.addEventListener('resize', syncSidebarForViewport, { passive: true });
-    window.addEventListener('orientationchange', syncSidebarForViewport, { passive: true });
-    return () => {
-      window.removeEventListener('resize', syncSidebarForViewport);
-      window.removeEventListener('orientationchange', syncSidebarForViewport);
-    };
-  }, []);
+    try {
+      if (localStorage.getItem('repair_shop_sidebar_collapsed') !== null) return;
+    } catch {}
+    if (deviceProfile.isIpad || (deviceProfile.width >= 768 && deviceProfile.width <= 1180)) {
+      setIsSidebarCollapsed(true);
+    } else if (deviceProfile.isDesktop && deviceProfile.width > 1180) {
+      setIsSidebarCollapsed(false);
+    }
+  }, [deviceProfile.isIpad, deviceProfile.isDesktop, deviceProfile.width]);
 
   const toggleSidebarCollapse = () => {
     setIsSidebarCollapsed(prev => {
@@ -1332,76 +1328,75 @@ const App: React.FC = () => {
       />
 
       <main className="flex-1 flex flex-col min-w-0 app-h-screen overflow-hidden">
-        {/* Mobile Header */}
-        <div className="md:hidden bg-white dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between transition-colors duration-300 shrink-0">
-           <div className="flex items-center gap-2 min-w-0">
-             <div className="w-7 h-7 bg-white rounded-lg p-0.5 border border-gray-200 dark:border-slate-600 shadow-2xs shrink-0 flex items-center justify-center overflow-hidden">
+        {/* Mobile Header (clean, uncluttered, touch-sized 40px targets) */}
+        <div className="md:hidden bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-200 dark:border-slate-800 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 flex items-center justify-between gap-2 transition-colors duration-300 shrink-0 z-20">
+           <div className="flex items-center gap-2.5 min-w-0">
+             <div className="w-8 h-8 bg-white rounded-xl p-0.5 border border-gray-200 dark:border-slate-700 shadow-2xs shrink-0 flex items-center justify-center overflow-hidden">
                <img
                  src={patchedStoreSettings.logo || APP_LOGO_URL}
                  alt={patchedStoreSettings.name}
                  className="w-full h-full object-contain"
                />
              </div>
-             <h1 className="font-bold text-gray-800 dark:text-white truncate max-w-[140px] sm:max-w-[200px] text-xs sm:text-sm">
-               {patchedStoreSettings.name}
-             </h1>
+             <div className="min-w-0">
+               <h1 className="font-black text-gray-900 dark:text-white truncate text-sm leading-tight">
+                 {currentView === 'dashboard' ? patchedStoreSettings.name :
+                  currentView === 'tickets' ? 'إدارة التذاكر' :
+                  currentView === 'delivered' ? 'الأرشيف (تم التسليم)' :
+                  currentView === 'delivered_unpaid' ? 'غير المحصلة' :
+                  currentView === 'cancelled' ? 'الأرشيف (الملغية)' :
+                  currentView === 'customers' ? 'العملاء' :
+                  currentView === 'reports' ? 'التقارير' :
+                  currentView === 'settings' ? 'الإعدادات' :
+                  currentView === 'backup' ? 'النسخ الاحتياطي' : patchedStoreSettings.name}
+               </h1>
+               {currentView !== 'dashboard' && (
+                 <p className="text-[11px] font-medium text-gray-500 dark:text-slate-400 truncate leading-tight">
+                   {patchedStoreSettings.name}
+                 </p>
+               )}
+             </div>
            </div>
 
-           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+           <div className="flex items-center gap-1 shrink-0">
              {/* Theme Switcher Toggle */}
              <button
                onClick={() => setIsThemeModalOpen(true)}
-               className="p-1.5 text-gray-600 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
-               title="مظهر وسمات التطبيق (Alt + T)"
+               className="w-10 h-10 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400 active:bg-gray-100 dark:active:bg-slate-800 rounded-xl transition-all shrink-0 cursor-pointer"
+               title="مظهر وسمات التطبيق"
+               aria-label="مظهر وسمات التطبيق"
              >
-               <Palette size={16} />
-             </button>
-
-
-
-             {/* Keyboard Shortcuts Toggle */}
-             <button
-               onClick={() => setIsShortcutsModalOpen(true)}
-               className="p-1.5 text-gray-600 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
-               title="اختصارات لوحة المفاتيح (F1 أو ؟)"
-             >
-               <Keyboard size={16} />
-             </button>
-
-             {/* Fullscreen Display Toggle */}
-             <button
-               onClick={toggleFullScreen}
-               className="p-1.5 text-gray-600 dark:text-gray-300 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-all shrink-0"
-               title={isFullscreen ? "الخروج من ملء الشاشة" : "تكبير الشاشة بالكامل (Display Mode)"}
-             >
-               {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+               <Palette size={19} />
              </button>
 
              {/* Fast Cloud Sync */}
              <button 
                onClick={handleInstantSyncAndRefresh} 
                disabled={isSyncing}
-               className="p-1.5 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20 rounded-lg transition-all shrink-0 cursor-pointer disabled:opacity-70"
-               title="تحديث ومزامنة البيانات فورياً (Alt + R)"
+               className="w-10 h-10 flex items-center justify-center text-emerald-600 active:bg-emerald-50 dark:active:bg-emerald-950/30 rounded-xl transition-all shrink-0 cursor-pointer disabled:opacity-70"
+               title="تحديث ومزامنة البيانات فورياً"
+               aria-label="تحديث ومزامنة البيانات"
              >
-               <RotateCw size={16} className={isSyncing ? "animate-spin text-emerald-500" : "hover:rotate-180 transition-transform duration-500"} />
+               <RotateCw size={19} className={isSyncing ? "animate-spin text-emerald-500" : ""} />
              </button>
 
              {/* Full Page Reload */}
              <button 
                onClick={handleFullPageReload} 
                disabled={isSyncing}
-               className="p-1.5 text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 hover:bg-gray-100 dark:hover:bg-slate-700 rounded-lg transition-all shrink-0 cursor-pointer"
-               title="إعادة تحميل وتحديث الصفحة بالكامل (F5)"
+               className="w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 active:bg-gray-100 dark:active:bg-slate-800 rounded-xl transition-all shrink-0 cursor-pointer"
+               title="إعادة تحميل الصفحة"
+               aria-label="إعادة تحميل الصفحة"
              >
-               <RefreshCw size={15} />
+               <RefreshCw size={18} />
              </button>
 
              {/* Sidebar Menu Toggle */}
              <button 
                onClick={() => setIsSidebarOpen(true)} 
-               className="text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700 p-1 rounded-lg shrink-0"
+               className="w-10 h-10 flex items-center justify-center text-gray-700 dark:text-gray-200 bg-gray-100/80 dark:bg-slate-800 active:scale-95 rounded-xl shrink-0 cursor-pointer"
                title="فتح القائمة الرئيسية"
+               aria-label="فتح القائمة الرئيسية"
              >
                <Menu size={22} />
              </button>
@@ -1413,16 +1408,18 @@ const App: React.FC = () => {
            <div className="flex items-center gap-3 min-w-0">
               <button
                 onClick={toggleSidebarCollapse}
-                className="p-2 text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all shrink-0 cursor-pointer"
+                className="w-10 h-10 lg:w-9 lg:h-9 flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-gray-100 dark:hover:bg-slate-800 rounded-xl transition-all shrink-0 cursor-pointer"
                 title={isSidebarCollapsed ? "توسيع القائمة الجانبية (شاشة قياسية)" : "طي القائمة الجانبية (تكبير مساحة العمل لملاءمة الشاشة)"}
               >
-                <Menu size={19} />
+                <Menu size={20} />
               </button>
               <div className="flex items-center gap-2 truncate">
                 <h1 className="font-black text-gray-800 dark:text-white text-base tracking-tight leading-tight truncate">
                   {currentView === 'dashboard' ? 'لوحة التحكم' :
                    currentView === 'tickets' ? 'إدارة التذاكر' :
+                   currentView === 'delivered' ? 'الأرشيف (تم التسليم)' :
                    currentView === 'delivered_unpaid' ? 'الأجهزة المسلمة غير المحصلة' :
+                   currentView === 'cancelled' ? 'الأرشيف (الملغية)' :
                    currentView === 'customers' ? 'سجل العملاء' :
                    currentView === 'reports' ? 'التقارير والمحاسبة' :
                    currentView === 'settings' ? 'إعدادات النظام' :
@@ -1438,39 +1435,43 @@ const App: React.FC = () => {
               {/* Theme & Appearance Switcher */}
               <button
                 onClick={() => setIsThemeModalOpen(true)}
-                className="h-9 px-3 flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-800/90 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/70 dark:hover:bg-purple-950/40 hover:border-purple-300 dark:hover:border-purple-700/60 rounded-xl border border-gray-200/90 dark:border-slate-700/90 transition-all shadow-2xs shrink-0 cursor-pointer group active:scale-[0.98]"
+                className="h-10 lg:h-9 px-3 flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-800/90 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50/70 dark:hover:bg-purple-950/40 hover:border-purple-300 dark:hover:border-purple-700/60 rounded-xl border border-gray-200/90 dark:border-slate-700/90 transition-all shadow-2xs shrink-0 cursor-pointer group active:scale-[0.98]"
                 title="تخصيص مظهر وسمات التطبيق (Alt + T)"
               >
-                <Palette size={15} className="text-purple-500 group-hover:rotate-45 transition-transform shrink-0" />
+                <Palette size={16} className="text-purple-500 group-hover:rotate-45 transition-transform shrink-0" />
                 <span className="hidden lg:inline font-semibold">المظهر والسمات</span>
                 <kbd className="hidden xl:inline-block text-[10px] font-mono font-bold text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-gray-200/80 dark:border-slate-700/80 shadow-2xs">Alt+T</kbd>
               </button>
 
-              {/* Keyboard Shortcuts Button */}
-              <button
-                onClick={() => setIsShortcutsModalOpen(true)}
-                className="h-9 px-3 flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-800/90 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50/70 dark:hover:bg-amber-950/40 hover:border-amber-300 dark:hover:border-amber-700/60 rounded-xl border border-gray-200/90 dark:border-slate-700/90 transition-all shadow-2xs shrink-0 cursor-pointer group active:scale-[0.98]"
-                title="دليل اختصارات لوحة المفاتيح (Shift + ? أو F1)"
-              >
-                <Keyboard size={15} className="text-amber-500 group-hover:scale-110 transition-transform shrink-0" />
-                <span className="hidden lg:inline font-semibold">الاختصارات</span>
-                <kbd className="hidden xl:inline-block text-[10px] font-mono font-bold text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-gray-200/80 dark:border-slate-700/80 shadow-2xs">F1</kbd>
-              </button>
+              {/* Keyboard Shortcuts Button (desktop only, hidden on touch iPad) */}
+              {!(deviceProfile.isIpad && deviceProfile.isTouch) && (
+                <button
+                  onClick={() => setIsShortcutsModalOpen(true)}
+                  className="hidden lg:flex h-9 px-3 items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-800/90 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50/70 dark:hover:bg-amber-950/40 hover:border-amber-300 dark:hover:border-amber-700/60 rounded-xl border border-gray-200/90 dark:border-slate-700/90 transition-all shadow-2xs shrink-0 cursor-pointer group active:scale-[0.98]"
+                  title="دليل اختصارات لوحة المفاتيح (Shift + ? أو F1)"
+                >
+                  <Keyboard size={15} className="text-amber-500 group-hover:scale-110 transition-transform shrink-0" />
+                  <span className="hidden lg:inline font-semibold">الاختصارات</span>
+                  <kbd className="hidden xl:inline-block text-[10px] font-mono font-bold text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-gray-200/80 dark:border-slate-700/80 shadow-2xs">F1</kbd>
+                </button>
+              )}
 
-              {/* Fullscreen Display Mode Toggle */}
-              <button
-                onClick={toggleFullScreen}
-                className="h-9 px-3 flex items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-800/90 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50/70 dark:hover:bg-primary-950/40 hover:border-primary-300 dark:hover:border-primary-700/60 rounded-xl border border-gray-200/90 dark:border-slate-700/90 transition-all shadow-2xs shrink-0 cursor-pointer group active:scale-[0.98]"
-                title={isFullscreen ? "الخروج من ملء الشاشة (Alt + F)" : "تكبير الشاشة بالكامل (Alt + F)"}
-              >
-                {isFullscreen ? (
-                  <Minimize2 size={15} className="text-primary-500 shrink-0" />
-                ) : (
-                  <Maximize2 size={15} className="text-primary-500 shrink-0 group-hover:scale-110 transition-transform" />
-                )}
-                <span className="hidden lg:inline font-semibold">{isFullscreen ? "تصغير" : "ملء الشاشة"}</span>
-                <kbd className="hidden xl:inline-block text-[10px] font-mono font-bold text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-gray-200/80 dark:border-slate-700/80 shadow-2xs">Alt+F</kbd>
-              </button>
+              {/* Fullscreen Display Mode Toggle (desktop only; hidden on iPad) */}
+              {!deviceProfile.isIpad && (
+                <button
+                  onClick={toggleFullScreen}
+                  className="hidden lg:flex h-9 px-3 items-center gap-2 text-xs font-bold text-gray-700 dark:text-gray-200 bg-white dark:bg-slate-800/90 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-primary-50/70 dark:hover:bg-primary-950/40 hover:border-primary-300 dark:hover:border-primary-700/60 rounded-xl border border-gray-200/90 dark:border-slate-700/90 transition-all shadow-2xs shrink-0 cursor-pointer group active:scale-[0.98]"
+                  title={isFullscreen ? "الخروج من ملء الشاشة (Alt + F)" : "تكبير الشاشة بالكامل (Alt + F)"}
+                >
+                  {isFullscreen ? (
+                    <Minimize2 size={15} className="text-primary-500 shrink-0" />
+                  ) : (
+                    <Maximize2 size={15} className="text-primary-500 shrink-0 group-hover:scale-110 transition-transform" />
+                  )}
+                  <span className="hidden lg:inline font-semibold">{isFullscreen ? "تصغير" : "ملء الشاشة"}</span>
+                  <kbd className="hidden xl:inline-block text-[10px] font-mono font-bold text-gray-400 dark:text-gray-500 bg-gray-50 dark:bg-slate-900 px-1.5 py-0.5 rounded-md border border-gray-200/80 dark:border-slate-700/80 shadow-2xs">Alt+F</kbd>
+                </button>
+              )}
 
               {/* Quick Lock Button in Top Header (Dashboard & Settings & Backup & Reports) */}
               {(currentView === 'dashboard' || currentView === 'settings' || currentView === 'backup' || currentView === 'reports') && patchedStoreSettings.dashboardLockEnabled && (
@@ -1502,7 +1503,7 @@ const App: React.FC = () => {
               )}
 
               {/* Dual Sync & Page Refresh Controls */}
-              <div className="h-9 flex items-center gap-1 bg-gray-50/90 dark:bg-slate-800/90 p-0.5 rounded-xl border border-gray-200/90 dark:border-slate-700/90 shadow-2xs shrink-0">
+              <div className="h-10 lg:h-9 flex items-center gap-1 bg-gray-50/90 dark:bg-slate-800/90 p-0.5 rounded-xl border border-gray-200/90 dark:border-slate-700/90 shadow-2xs shrink-0">
                 {/* Fast Cloud Sync Button */}
                 <button
                   onClick={handleInstantSyncAndRefresh}
@@ -1552,14 +1553,18 @@ const App: React.FC = () => {
         )}
 
         {/* Content Area - Automatically fluid and adapted to any display screen (iPad, Mobile, Desktop) */}
-        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-4 lg:p-6 pb-28 md:pb-[max(1.5rem,env(safe-area-inset-bottom))] w-full min-w-0">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 sm:p-4 md:p-4 lg:p-6 pb-24 md:pb-[max(1.5rem,env(safe-area-inset-bottom))] w-full min-w-0">
            <div className="w-full max-w-full mx-auto min-h-full">
              {renderContent()}
            </div>
         </div>
 
-        {/* Floating Mobile Bottom Navigation */}
-        <div className="md:hidden fixed bottom-4 left-4 right-4 mb-[env(safe-area-inset-bottom,0px)] z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border border-gray-150/80 dark:border-slate-850/80 rounded-3xl shadow-[0_15px_35px_rgba(0,0,0,0.15)] p-2.5 px-6 flex items-center justify-around transition-all duration-300" dir="rtl">
+        {/* Docked Mobile Bottom Navigation (touch-ergonomic 48px targets & safe-area aware) */}
+        <nav
+          aria-label="التنقل السريع"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-gray-200/80 dark:border-slate-800 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(0,0,0,0.08)] flex items-center justify-around transition-colors duration-300"
+          dir="rtl"
+        >
           {allowedBottomNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = currentView === item.id;
@@ -1568,25 +1573,25 @@ const App: React.FC = () => {
                 key={item.id}
                 onClick={() => setCurrentView(item.id)}
                 className={`
-                  flex flex-col items-center gap-1 py-1 px-3 rounded-2xl transition-all duration-200 cursor-pointer text-center relative
+                  flex-1 min-h-[48px] flex flex-col items-center justify-center gap-0.5 py-1 px-1 rounded-xl transition-all duration-200 cursor-pointer text-center relative active:scale-95
                   ${isActive 
-                    ? 'text-primary-600 dark:text-primary-500 scale-[1.03] font-black' 
-                    : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
+                    ? 'text-primary-600 dark:text-primary-400 bg-primary-50/70 dark:bg-primary-950/30 font-black' 
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-semibold'
                   }
                 `}
               >
-                <Icon size={18} className={isActive ? 'stroke-[2.5]' : 'stroke-2'} />
-                <span className="text-[10px] tracking-tight">{item.label}</span>
+                <Icon size={20} className={isActive ? 'stroke-[2.5]' : 'stroke-2'} />
+                <span className="text-[11px] leading-tight tracking-tight truncate max-w-full">{item.label}</span>
                 {isActive && (
-                  <span className="absolute bottom-0 w-5 h-1 bg-primary-500 dark:bg-primary-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.6)]"></span>
+                  <span className="absolute top-0.5 w-6 h-0.5 bg-primary-600 dark:bg-primary-400 rounded-full"></span>
                 )}
               </button>
             );
           })}
-        </div>
+        </nav>
 
         {/* NOTIFICATIONS SYSTEM */}
-        <div className="fixed bottom-4 sm:bottom-6 left-3 sm:left-6 z-[9999] flex flex-col gap-3 max-w-md w-[calc(100vw-1.5rem)] sm:w-full pointer-events-none">
+        <div className="fixed bottom-20 md:bottom-6 left-3 sm:left-6 z-[9999] flex flex-col gap-3 max-w-md w-[calc(100vw-1.5rem)] sm:w-full pointer-events-none">
           {autoBackupToast && (
             <div className="pointer-events-auto relative overflow-hidden flex items-center gap-4 p-5 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.2)] border-2 border-emerald-500/20 bg-white/90 dark:bg-slate-800/90 shadow-emerald-500/10 animate-scale-up backdrop-blur-xl">
               <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-600 text-white rounded-2xl flex items-center justify-center shrink-0">
