@@ -4,7 +4,8 @@ import { APP_LOGO_URL } from '../constants';
 import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { auth, googleProvider, syncAccountProfile } from '../lib/firebase';
 import { setCachedToken } from '../lib/googleDriveBackup';
-import { AlertCircle, Cloud, ShieldCheck, Smartphone, Loader2 } from 'lucide-react';
+import { AlertCircle, Cloud, ShieldCheck, Smartphone, Loader2, Copy, Check, ExternalLink } from 'lucide-react';
+import firebaseConfig from '../firebase-applet-config.json';
 
 interface LoginProps {
   onLogin: (user: User) => void;
@@ -13,7 +14,23 @@ interface LoginProps {
 
 const Login: React.FC<LoginProps> = ({ onLogin, storeSettings }) => {
   const [error, setError] = useState('');
+  const [unauthorizedDomain, setUnauthorizedDomain] = useState<string | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const firebaseProjectId = (firebaseConfig as any)?.projectId || '';
+  const authorizedDomainsUrl = firebaseProjectId
+    ? `https://console.firebase.google.com/project/${firebaseProjectId}/authentication/settings`
+    : 'https://console.firebase.google.com/';
+
+  const handleCopyDomain = async () => {
+    if (!unauthorizedDomain) return;
+    try {
+      await navigator.clipboard.writeText(unauthorizedDomain);
+      setCopiedDomain(true);
+      setTimeout(() => setCopiedDomain(false), 2500);
+    } catch {}
+  };
 
   const handleGoogleLogin = async () => {
     if (!auth || !googleProvider) {
@@ -24,6 +41,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, storeSettings }) => {
     try {
       setLoading(true);
       setError('');
+      setUnauthorizedDomain(null);
 
       const result = await signInWithPopup(auth, googleProvider);
       const fbUser = result.user;
@@ -75,14 +93,19 @@ const Login: React.FC<LoginProps> = ({ onLogin, storeSettings }) => {
       onLogin(mappedUser);
     } catch (err: any) {
       const code = String(err?.code || '');
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      const msg = String(err?.message || '');
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setUnauthorizedDomain(host || 'domain');
+        setError('هذا النطاق غير مضاف بعد في النطاقات المصرح بها (Authorized Domains) داخل Firebase Authentication.');
+      } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setError('تم إلغاء نافذة تسجيل الدخول بحساب Google. يمكنك المحاولة مرة أخرى.');
       } else if (code === 'auth/popup-blocked') {
         setError('قام المتصفح بحظر النافذة المنبثقة. يرجى السماح بالنوافذ المنبثقة لهذا الموقع ثم المحاولة مجدداً.');
       } else if (code === 'auth/network-request-failed') {
         setError('تعذر الاتصال بالإنترنت. يرجى التحقق من الشبكة والمحاولة مرة أخرى.');
       } else {
-        setError(err?.message || 'حدث خطأ أثناء تسجيل الدخول بحساب Google.');
+        setError(msg || 'حدث خطأ أثناء تسجيل الدخول بحساب Google.');
       }
     } finally {
       setLoading(false);
@@ -123,9 +146,40 @@ const Login: React.FC<LoginProps> = ({ onLogin, storeSettings }) => {
           {/* Google Sign-In Section */}
           <div className="px-8 pb-10 text-center space-y-5">
             {error && (
-              <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-300 text-sm font-bold flex items-start gap-3 border border-red-100 dark:border-red-900/30 text-right">
-                <AlertCircle size={20} className="shrink-0 mt-0.5" />
-                <span>{error}</span>
+              <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300 text-sm font-bold border border-red-200 dark:border-red-900/40 text-right space-y-3">
+                <div className="flex items-start gap-3">
+                  <AlertCircle size={20} className="shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
+                  <span className="leading-relaxed">{error}</span>
+                </div>
+                {unauthorizedDomain && (
+                  <div className="pt-2 border-t border-red-200/70 dark:border-red-800/50 space-y-2.5 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    <p className="leading-relaxed">
+                      لحل المشكلة أضف النطاق التالي في إعدادات Firebase (Authentication → Settings → Authorized domains):
+                    </p>
+                    <div className="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 border border-red-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                      <code className="text-xs font-mono text-slate-900 dark:text-white truncate" dir="ltr">
+                        {unauthorizedDomain}
+                      </code>
+                      <button
+                        type="button"
+                        onClick={handleCopyDomain}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold shrink-0 cursor-pointer transition-colors"
+                      >
+                        {copiedDomain ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                        <span>{copiedDomain ? 'تم النسخ' : 'نسخ النطاق'}</span>
+                      </button>
+                    </div>
+                    <a
+                      href={authorizedDomainsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold transition-colors"
+                    >
+                      <ExternalLink size={15} />
+                      <span>فتح صفحة النطاقات المصرح بها في Firebase</span>
+                    </a>
+                  </div>
+                )}
               </div>
             )}
 

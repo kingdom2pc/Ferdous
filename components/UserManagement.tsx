@@ -53,10 +53,17 @@ const UserManagement: React.FC<UserManagementProps> = ({ currentUser }) => {
       });
     } catch (err: any) {
       const code = String(err?.code || '');
-      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+      const msg = String(err?.message || '');
+      if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
         setStatusMessage({
           type: 'error',
-          text: err?.message || 'تعذر تبديل حساب Google. يرجى المحاولة مرة أخرى.',
+          text: `النطاق (${host}) غير مضاف في النطاقات المصرح بها (Authorized Domains) داخل Firebase Authentication.`,
+        });
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setStatusMessage({
+          type: 'error',
+          text: msg || 'تعذر تبديل حساب Google. يرجى المحاولة مرة أخرى.',
         });
       }
     } finally {

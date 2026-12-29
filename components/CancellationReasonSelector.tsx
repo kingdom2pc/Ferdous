@@ -53,6 +53,7 @@ export const CancellationReasonDropdown: React.FC<CancellationReasonDropdownProp
       preferredMaxHeight: 360,
       align: "right",
       gap: 6,
+      matchTriggerWidth: fullWidth,
     },
   });
 
@@ -82,11 +83,19 @@ export const CancellationReasonDropdown: React.FC<CancellationReasonDropdownProp
         }}
         title={hasValue ? `سبب الإلغاء: ${value} (انقر للتغيير)` : "انقر لاختيار أو إضافة سبب الإلغاء"}
         className={`${fullWidth ? "w-full" : "max-w-[200px]"} inline-flex items-center justify-between gap-2 rounded-xl border transition-all cursor-pointer touch-manipulation ${
-          compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-xs sm:text-sm"
+          fullWidth
+            ? "px-3.5 py-2.5 text-sm"
+            : compact
+              ? "px-2.5 py-1.5 text-xs"
+              : "px-3 py-2 text-xs sm:text-sm"
         } ${
           hasValue
-            ? "bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 font-bold hover:border-rose-300 dark:hover:border-rose-700"
-            : "bg-slate-50 dark:bg-slate-800/70 border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 font-semibold hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400"
+            ? fullWidth
+              ? "bg-white dark:bg-slate-900 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 font-bold hover:border-rose-400 dark:hover:border-rose-600 shadow-2xs"
+              : "bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/60 text-rose-800 dark:text-rose-200 font-bold hover:border-rose-300 dark:hover:border-rose-700"
+            : fullWidth
+              ? "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400"
+              : "bg-slate-50 dark:bg-slate-800/70 border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 font-semibold hover:border-rose-400 hover:text-rose-600 dark:hover:text-rose-400"
         }`}
       >
         <span className="inline-flex items-center gap-1.5 min-w-0">
@@ -336,27 +345,15 @@ export const CancellationReasonPicker: React.FC<CancellationReasonPickerProps> =
         </div>
       )}
 
-      {/* Selectable Saved Reasons */}
-      <div className="flex flex-wrap gap-1.5">
-        {reasons.map((reason) => {
-          const isSelected = value === reason;
-          return (
-            <button
-              key={reason}
-              type="button"
-              onClick={() => onChange(isSelected ? "" : reason)}
-              className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
-                isSelected
-                  ? "bg-rose-600 text-white border-rose-600 shadow-xs"
-                  : "bg-white dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:text-rose-700 dark:hover:text-rose-300"
-              }`}
-            >
-              {isSelected && <Check size={14} className="shrink-0" />}
-              <span>{reason}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Dropdown Menu for Saved Reasons */}
+      <CancellationReasonDropdown
+        value={value}
+        reasons={reasons}
+        onChange={onChange}
+        onAddReason={onAddReason}
+        placeholder="اختر سبب الإلغاء من القائمة..."
+        fullWidth={true}
+      />
 
       {/* Free-text edit / custom input */}
       <input
